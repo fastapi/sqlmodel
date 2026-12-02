@@ -4,6 +4,7 @@
 
 ### Internal
 
+* ⬆ Bump sqlalchemy from 2.1.6 to 2.1.9. PR [#2152](https://github.com/fastapi/sqlmodel/pull/2152) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump pre-commit hooks. PR [#2149](https://github.com/fastapi/sqlmodel/pull/2149) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
 * 🔒️ Generate GH actions workflow lockfile and bump Zizmor. PR [#2142](https://github.com/fastapi/sqlmodel/pull/2142) by [@YuriiMotov](https://github.com/YuriiMotov).
 * 👷 Limit the full test matrix to Python 3.15. PR [#2141](https://github.com/fastapi/sqlmodel/pull/2141) by [@tiangolo](https://github.com/tiangolo).
