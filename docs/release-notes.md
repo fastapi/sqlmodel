@@ -4,6 +4,7 @@
 
 ### Internal
 
+* ⬆ Bump pre-commit hooks. PR [#2149](https://github.com/fastapi/sqlmodel/pull/2149) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
 * 🔒️ Generate GH actions workflow lockfile and bump Zizmor. PR [#2142](https://github.com/fastapi/sqlmodel/pull/2142) by [@YuriiMotov](https://github.com/YuriiMotov).
 * 👷 Limit the full test matrix to Python 3.15. PR [#2141](https://github.com/fastapi/sqlmodel/pull/2141) by [@tiangolo](https://github.com/tiangolo).
 
