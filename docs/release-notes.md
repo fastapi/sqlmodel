@@ -4,6 +4,7 @@
 
 ### Internal
 
+* ⬆ Bump the github-actions group with 3 updates. PR [#2150](https://github.com/fastapi/sqlmodel/pull/2150) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump sqlalchemy from 2.1.6 to 2.1.9. PR [#2152](https://github.com/fastapi/sqlmodel/pull/2152) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump pre-commit hooks. PR [#2149](https://github.com/fastapi/sqlmodel/pull/2149) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
 * 🔒️ Generate GH actions workflow lockfile and bump Zizmor. PR [#2142](https://github.com/fastapi/sqlmodel/pull/2142) by [@YuriiMotov](https://github.com/YuriiMotov).
