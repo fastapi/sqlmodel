@@ -743,7 +743,7 @@ def get_sqlalchemy_type(field: Any) -> Any:
             ipaddress.IPv6Address,
             ipaddress.IPv6Network,
             Path,
-            EmailStr,
+            cast(type, EmailStr),
         ),
     ):
         max_length = getattr(metadata, "max_length", None)
@@ -756,7 +756,9 @@ def get_sqlalchemy_type(field: Any) -> Any:
         return Boolean
     if issubclass(type_, int):
         return Integer
-    if issubclass(type_, (datetime, AwareDatetime, NaiveDatetime)):
+    if issubclass(
+        type_, (datetime, cast(type, AwareDatetime), cast(type, NaiveDatetime))
+    ):
         if issubclass(type_, cast(type, NaiveDatetime)):
             return DateTime(timezone=False)
         return UTCDateTime()
