@@ -29,8 +29,8 @@ _Ts = TypeVarTuple("_Ts")
 
 
 class AsyncSession(_AsyncSession):
-    sync_session_class: type[Session] = Session
-    sync_session: Session
+    sync_session_class: type[Session] = Session  # ty: ignore[incompatible-mutable-override]
+    sync_session: Session  # ty: ignore[incompatible-mutable-override]
 
     @overload
     async def exec(
