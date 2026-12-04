@@ -562,13 +562,13 @@ class SQLModelMetaclass(ModelMetaclass, DeclarativeMeta):
     model_fields: ClassVar[dict[str, FieldInfo]]
 
     # Replicate SQLAlchemy
-    def __setattr__(cls, name: str, value: Any) -> None:  # ty: ignore[incompatible-method-override]
+    def __setattr__(cls, name: str, value: Any) -> None:  # ty: ignore[lost-keyword-for-regular-parameter]
         if is_table_model_class(cls):
             DeclarativeMeta.__setattr__(cls, name, value)
         else:
             super().__setattr__(name, value)
 
-    def __delattr__(cls, name: str) -> None:  # ty: ignore[incompatible-method-override]
+    def __delattr__(cls, name: str) -> None:  # ty: ignore[lost-keyword-for-regular-parameter]
         if is_table_model_class(cls):
             DeclarativeMeta.__delattr__(cls, name)
         else:
