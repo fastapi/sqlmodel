@@ -624,9 +624,10 @@ class SQLModelMetaclass(ModelMetaclass, DeclarativeMeta):
             **pydantic_annotations,
             **new_cls.__annotations__,
         }
+        new_cls_model_config = cast(SQLModelConfig, new_cls.model_config)
 
         def get_config(name: str) -> Any:
-            config_class_value = new_cls.model_config.get(name, Undefined)
+            config_class_value = new_cls_model_config.get(name, Undefined)
             if config_class_value is not Undefined:
                 return config_class_value
             kwarg_value = kwargs.get(name, Undefined)
@@ -637,7 +638,7 @@ class SQLModelMetaclass(ModelMetaclass, DeclarativeMeta):
         config_table = get_config("table")
         if config_table is True:
             # If it was passed by kwargs, ensure it's also set in config
-            new_cls.model_config["table"] = config_table
+            new_cls_model_config["table"] = config_table
             for k, v in get_model_fields(new_cls).items():
                 col = get_column_from_field(v)
                 setattr(new_cls, k, col)
@@ -646,16 +647,16 @@ class SQLModelMetaclass(ModelMetaclass, DeclarativeMeta):
             # This could be done by reading new_cls.model_config['table'] in FastAPI, but
             # that's very specific about SQLModel, so let's have another config that
             # other future tools based on Pydantic can use.
-            new_cls.model_config["read_from_attributes"] = True  # ty: ignore[invalid-typed-dict-key]
+            new_cls_model_config["read_from_attributes"] = True  # ty: ignore[invalid-typed-dict-key]
             # For compatibility with older versions
             # TODO: remove this in the future
-            new_cls.model_config["read_with_orm_mode"] = True  # ty: ignore[invalid-typed-dict-key]
+            new_cls_model_config["read_with_orm_mode"] = True  # ty: ignore[invalid-typed-dict-key]
 
         config_registry = get_config("registry")
         if config_registry is not Undefined:
             config_registry = cast(registry, config_registry)
             # If it was passed by kwargs, ensure it's also set in config
-            new_cls.model_config["registry"] = config_table
+            new_cls_model_config["registry"] = config_table
             setattr(new_cls, "_sa_registry", config_registry)  # noqa: B010
             setattr(new_cls, "metadata", config_registry.metadata)  # noqa: B010
             setattr(new_cls, "__abstract__", True)  # noqa: B010
