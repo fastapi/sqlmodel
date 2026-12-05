@@ -562,13 +562,13 @@ class SQLModelMetaclass(ModelMetaclass, DeclarativeMeta):
     model_fields: ClassVar[dict[str, FieldInfo]]
 
     # Replicate SQLAlchemy
-    def __setattr__(cls, name: str, value: Any) -> None:  # ty: ignore[invalid-method-override]
+    def __setattr__(cls, name: str, value: Any) -> None:  # ty: ignore[lost-keyword-for-regular-parameter]
         if is_table_model_class(cls):
             DeclarativeMeta.__setattr__(cls, name, value)
         else:
             super().__setattr__(name, value)
 
-    def __delattr__(cls, name: str) -> None:  # ty: ignore[invalid-method-override]
+    def __delattr__(cls, name: str) -> None:  # ty: ignore[lost-keyword-for-regular-parameter]
         if is_table_model_class(cls):
             DeclarativeMeta.__delattr__(cls, name)
         else:
@@ -624,9 +624,10 @@ class SQLModelMetaclass(ModelMetaclass, DeclarativeMeta):
             **pydantic_annotations,
             **new_cls.__annotations__,
         }
+        new_cls_model_config = cast(SQLModelConfig, new_cls.model_config)
 
         def get_config(name: str) -> Any:
-            config_class_value = new_cls.model_config.get(name, Undefined)
+            config_class_value = new_cls_model_config.get(name, Undefined)
             if config_class_value is not Undefined:
                 return config_class_value
             kwarg_value = kwargs.get(name, Undefined)
@@ -637,7 +638,7 @@ class SQLModelMetaclass(ModelMetaclass, DeclarativeMeta):
         config_table = get_config("table")
         if config_table is True:
             # If it was passed by kwargs, ensure it's also set in config
-            new_cls.model_config["table"] = config_table
+            new_cls_model_config["table"] = config_table
             for k, v in get_model_fields(new_cls).items():
                 col = get_column_from_field(v)
                 setattr(new_cls, k, col)
@@ -646,16 +647,16 @@ class SQLModelMetaclass(ModelMetaclass, DeclarativeMeta):
             # This could be done by reading new_cls.model_config['table'] in FastAPI, but
             # that's very specific about SQLModel, so let's have another config that
             # other future tools based on Pydantic can use.
-            new_cls.model_config["read_from_attributes"] = True  # ty: ignore[invalid-key]
+            new_cls_model_config["read_from_attributes"] = True  # ty: ignore[invalid-typed-dict-key]
             # For compatibility with older versions
             # TODO: remove this in the future
-            new_cls.model_config["read_with_orm_mode"] = True  # ty: ignore[invalid-key]
+            new_cls_model_config["read_with_orm_mode"] = True  # ty: ignore[invalid-typed-dict-key]
 
         config_registry = get_config("registry")
         if config_registry is not Undefined:
             config_registry = cast(registry, config_registry)
             # If it was passed by kwargs, ensure it's also set in config
-            new_cls.model_config["registry"] = config_table
+            new_cls_model_config["registry"] = config_table
             setattr(new_cls, "_sa_registry", config_registry)  # noqa: B010
             setattr(new_cls, "metadata", config_registry.metadata)  # noqa: B010
             setattr(new_cls, "__abstract__", True)  # noqa: B010
@@ -686,7 +687,7 @@ class SQLModelMetaclass(ModelMetaclass, DeclarativeMeta):
                     # Plain forward references, for models not yet defined, are not
                     # handled well by SQLAlchemy without Mapped, so, wrap the
                     # annotations in Mapped here
-                    cls.__annotations__[rel_name] = Mapped[ann]
+                    cls.__annotations__[rel_name] = Mapped[ann]  # ty: ignore[invalid-type-form]
                 relationship_to = get_relationship_to(
                     name=rel_name, rel_info=rel_info, annotation=ann
                 )
@@ -742,7 +743,7 @@ def get_sqlalchemy_type(field: Any) -> Any:
             ipaddress.IPv6Address,
             ipaddress.IPv6Network,
             Path,
-            EmailStr,
+            cast(type, EmailStr),
         ),
     ):
         max_length = getattr(metadata, "max_length", None)
@@ -755,7 +756,9 @@ def get_sqlalchemy_type(field: Any) -> Any:
         return Boolean
     if issubclass(type_, int):
         return Integer
-    if issubclass(type_, (datetime, AwareDatetime, NaiveDatetime)):
+    if issubclass(
+        type_, (datetime, cast(type, AwareDatetime), cast(type, NaiveDatetime))
+    ):
         if issubclass(type_, cast(type, NaiveDatetime)):
             return DateTime(timezone=False)
         return UTCDateTime()
@@ -909,7 +912,7 @@ class SQLModel(BaseModel, metaclass=SQLModelMetaclass, registry=default_registry
         return cls.__name__.lower()
 
     @classmethod
-    def model_validate(  # ty: ignore[invalid-method-override]
+    def model_validate(  # ty: ignore[incompatible-method-override]
         cls: type[_TSQLModel],
         obj: Any,
         *,
