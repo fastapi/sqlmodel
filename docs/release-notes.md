@@ -4,6 +4,7 @@
 
 ### Internal
 
+* 🔧 Publish coverage reports with Artifact Viewer. PR [#2154](https://github.com/fastapi/sqlmodel/pull/2154) by [@tiangolo](https://github.com/tiangolo).
 * ⬆ Bump the python-packages group across 1 directory with 15 updates. PR [#2151](https://github.com/fastapi/sqlmodel/pull/2151) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump the github-actions group with 3 updates. PR [#2150](https://github.com/fastapi/sqlmodel/pull/2150) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump sqlalchemy from 2.1.6 to 2.1.9. PR [#2152](https://github.com/fastapi/sqlmodel/pull/2152) by [@dependabot[bot]](https://github.com/apps/dependabot).
