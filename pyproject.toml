@@ -75,7 +75,6 @@ github-actions = [
     "pydantic >=2.5.3",
     "pydantic-settings >=2.1.0",
     "pygithub >=2.3.0",
-    "smokeshow >=0.5.0",
 ]
 tests = [
     "SQLAlchemy[asyncio]",
