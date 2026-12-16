@@ -1,11 +1,13 @@
 ---
 name: sqlmodel
-description: Use when writing or reviewing Python code with SQLModel, especially models, sessions, queries, FastAPI integration, relationships, link models, creates, updates, and deletes.
+description: Use when writing, reviewing, or upgrading Python code with SQLModel, especially models, sessions, queries, FastAPI integration, relationships, link models, creates, updates, and deletes.
 ---
 
 # SQLModel Patterns
 
 Use SQLModel's API first. Do not default to raw SQLAlchemy patterns unless the task explicitly needs a SQLAlchemy-only feature.
+
+See [Upgrading existing applications](references/upgrading.md).
 
 ## Imports
 
@@ -28,6 +30,10 @@ class Hero(SQLModel, table=True):
     team_id: int | None = Field(default=None, foreign_key="team.id")
 ```
 
+Prefer `Field(index=True)` for a single-column index. Use `Index(...)` in `__table_args__` for multiple columns or when you need a specific name, expression, or `WHERE` clause.
+
+Prefer `Field(unique=True)` for a single unique column. Use `UniqueConstraint` in `__table_args__` when multiple columns must be unique together or the constraint needs a specific name.
+
 Use `Field(default_factory=...)` for generated values:
 
 ```python
@@ -38,11 +44,11 @@ Use non-table `SQLModel` classes for create/update/public API schemas instead of
 
 ## Datetimes
 
-In SQLModel `0.0.45` and newer, use `datetime` for timestamp fields. SQLModel automatically selects `UTCDateTime`, which normalizes aware values to UTC when writing and returns aware UTC datetimes when reading, including with SQLite and MySQL/MariaDB.
+Use `datetime` for timestamp fields. SQLModel automatically selects `UTCDateTime`, which normalizes aware values to UTC when writing and returns aware UTC datetimes when reading, including with SQLite and MySQL/MariaDB.
 
 Do not add `sa_type=DateTime(timezone=True)` or `sa_column=Column(DateTime(timezone=True))` just to enable timezone support. These overrides bypass SQLModel's UTC processing. If an explicit column type is needed, import `UTCDateTime` from `sqlmodel`.
 
-For generated timestamps on Python 3.11 and newer:
+Generate each timestamp when the model instance is created.
 
 ```python
 from datetime import UTC, datetime
@@ -55,13 +61,9 @@ class Event(SQLModel, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 ```
 
-On Python 3.10, import `timezone` instead of `UTC` and use `lambda: datetime.now(timezone.utc)`.
-
 - Supply aware datetimes for writes, updates, and query filters. Avoid `datetime.now()` without a timezone and `datetime.utcnow()` for UTC timestamps. Naive database parameters are rejected when the statement executes.
 - Use Pydantic's `AwareDatetime` when input validation must reject naive values. It uses the same UTC storage. Validate table-model input with `Model.model_validate(data)`. Direct table-model construction currently skips Pydantic validation, and plain `datetime` validation accepts naive values.
 - Use Pydantic's `NaiveDatetime` for intentional naive storage. It selects `DateTime(timezone=False)` and requires naive values during Pydantic validation.
-
-When upgrading existing applications, follow the [datetime migration guide](https://sqlmodel.tiangolo.com/advanced/datetime/#upgrade-existing-applications). Changing the model does not alter existing columns or convert historical data.
 
 ## Sessions and Queries
 
@@ -202,4 +204,6 @@ team_id: int | None = Field(default=None, foreign_key="team.id", ondelete="SET N
 
 ## SQLAlchemy Escape Hatches
 
-Use SQLModel's `Field(sa_type=...)`, `Field(sa_column=...)`, `Field(sa_column_args=...)`, or `Field(sa_column_kwargs=...)` only when normal `Field()` parameters do not cover a column or type requirement. Do not switch the whole model to SQLAlchemy declarative style for one custom column.
+Prefer regular `Field()` parameters. To customize the column SQLModel generates, use `sa_type` for the SQL type (e.g. `Field(sa_type=JSON)`), `sa_column_kwargs` for extra keyword arguments (e.g. `Field(sa_column_kwargs={"server_default": "pending"})`), and `sa_column_args` for extra positional arguments.
+
+Use `Field(sa_column=Column(...))` only as a last resort. SQLModel uses the supplied column as-is, skipping inference of nullability and column defaults. It rejects combining `sa_column` with options such as `unique`, `index`, or `sa_type`.
