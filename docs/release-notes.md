@@ -2,6 +2,8 @@
 
 ## Latest Changes
 
+## 0.0.51 (2026-12-16)
+
 ### Docs
 
 * 📝 Add an upgrade guide and field recommendations to the SQLModel skill. PR [#2159](https://github.com/fastapi/sqlmodel/pull/2159) by [@tiangolo](https://github.com/tiangolo).
