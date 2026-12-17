@@ -2,6 +2,10 @@
 
 ## Latest Changes
 
+### Docs
+
+* 📝 Document how to upgrade an existing app with the SQLModel skill. PR [#2161](https://github.com/fastapi/sqlmodel/pull/2161) by [@tiangolo](https://github.com/tiangolo).
+
 ## 0.0.51 (2026-12-16)
 
 ### Docs
