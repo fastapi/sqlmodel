@@ -27,3 +27,13 @@ For Claude Code, add `--claude` to also install it in `.claude/skills`:
 ```bash
 uvx library-skills install --skill sqlmodel --yes --claude
 ```
+
+## Upgrade an existing app
+
+The SQLModel skill includes an **upgrade guide** to help you use newer SQLModel features and recommended patterns in existing code.
+
+After you upgrade SQLModel, try a prompt like this.
+
+> Use the SQLModel skill's upgrade guide to review my app and upgrade the code where needed.
+
+Review the changes and run your [tests](tutorial/fastapi/tests.md).
