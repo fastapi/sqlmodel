@@ -6,6 +6,10 @@
 
 * 📝 Document how to upgrade an existing app with the SQLModel skill. PR [#2161](https://github.com/fastapi/sqlmodel/pull/2161) by [@tiangolo](https://github.com/tiangolo).
 
+### Internal
+
+* 🔨 Get rid of `pull_request_target` trigger in GH workflows. PR [#2155](https://github.com/fastapi/sqlmodel/pull/2155) by [@YuriiMotov](https://github.com/YuriiMotov).
+
 ## 0.0.51 (2026-12-16)
 
 ### Docs
