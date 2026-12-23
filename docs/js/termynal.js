@@ -225,7 +225,7 @@ class Termynal {
     lineDataToElements(lineData) {
         return lineData.map(line => {
             let div = document.createElement('div');
-            div.innerHTML = `<span ${this._attributes(line)}>${line.value || ''}</span>`;
+            div.innerHTML = DOMPurify.sanitize(`<span ${this._attributes(line)}>${line.value || ''}</span>`);
 
             return div.firstElementChild;
         });
