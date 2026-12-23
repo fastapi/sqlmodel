@@ -151,7 +151,7 @@ class Termynal {
         }
 
         finish.setAttribute('data-terminal-control', '')
-        finish.innerHTML = "fast →"
+        finish.textContent = "fast →"
         this.finishElement = finish
         return finish
     }
