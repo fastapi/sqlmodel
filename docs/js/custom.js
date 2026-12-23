@@ -27,7 +27,7 @@ function setupTermynal() {
                                 isBlankSpace = false;
                             }
                         });
-                        dataValue = {};
+                        const dataValue = {};
                         if (isBlankSpace) {
                             dataValue["delay"] = 0;
                         }
