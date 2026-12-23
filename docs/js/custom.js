@@ -104,7 +104,16 @@ function setupTermynal() {
             return true;
         });
     }
-    window.addEventListener("scroll", loadVisibleTermynals);
+    let ticking = false;
+    window.addEventListener("scroll", () => {
+        if (!ticking) {
+            window.requestAnimationFrame(() => {
+                loadVisibleTermynals();
+                ticking = false;
+            });
+            ticking = true;
+        }
+    });
     createTermynals();
     loadVisibleTermynals();
 }
