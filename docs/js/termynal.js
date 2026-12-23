@@ -136,7 +136,7 @@ class Termynal {
         }
 
         restart.setAttribute('data-terminal-control', '')
-        restart.innerHTML = "restart ↻"
+        restart.textContent = "restart ↻"
         return restart
     }
 
