@@ -1,8 +1,10 @@
 name: "Conflict detector"
 on:
   push:
-  pull_request_target:
-    types: [synchronize]
+  schedule:
+    - cron: "17 * * * *"
+
+permissions: {}
 
 jobs:
   main:
@@ -10,9 +12,10 @@ jobs:
       contents: read
       pull-requests: write
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Check if PRs have merge conflicts
-        uses: eps1lon/actions-label-merge-conflict@v3
+        uses: eps1lon/actions-label-merge-conflict@v3.1.0
         with:
           dirtyLabel: "conflicts"
           repoToken: "${{ secrets.GITHUB_TOKEN }}"
