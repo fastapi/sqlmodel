@@ -1,6 +1,8 @@
+from contextvars import Context
+
 import pytest
 from pydantic.error_wrappers import ValidationError
-from sqlmodel import SQLModel
+from sqlmodel import Field, SQLModel
 
 
 def test_validation_pydantic_v2(clear_sqlmodel):
@@ -29,3 +31,23 @@ def test_validation_pydantic_v2(clear_sqlmodel):
 
     with pytest.raises(ValidationError):
         Hero.model_validate({"name": None, "age": 25})
+
+
+def test_model_init_after_failed_table_init() -> None:
+    class BrokenModel(SQLModel, table=True):
+        id: int = Field(primary_key=True)
+
+        def __init__(self, **data):
+            raise RuntimeError("Initialization failed")
+
+    class Hero(SQLModel):
+        name: str
+
+    def check_init() -> None:
+        with pytest.raises(RuntimeError, match="Initialization failed"):
+            BrokenModel.model_validate({"id": 1})
+
+        assert Hero(name="Deadpond").model_dump() == {"name": "Deadpond"}
+
+    # Keep a regression from affecting subsequent tests.
+    Context().run(check_init)

@@ -72,8 +72,10 @@ finish_init: ContextVar[bool] = ContextVar("finish_init", default=True)
 @contextmanager
 def partial_init() -> Generator[None, None, None]:
     token = finish_init.set(False)
-    yield
-    finish_init.reset(token)
+    try:
+        yield
+    finally:
+        finish_init.reset(token)
 
 
 class SQLModelConfig(BaseConfig, total=False):
