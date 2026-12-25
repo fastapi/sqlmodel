@@ -1,6 +1,7 @@
 from contextvars import Context
 
 import pytest
+from pydantic import ValidationError
 from pydantic.error_wrappers import ValidationError
 from sqlmodel import Field, SQLModel
 
