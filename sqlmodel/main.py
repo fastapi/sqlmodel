@@ -5,6 +5,7 @@ import ipaddress
 import uuid
 import warnings
 from collections.abc import Callable, Mapping, Sequence, Set
+from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
@@ -887,17 +888,53 @@ class SQLModel(BaseModel, metaclass=SQLModelMetaclass, registry=default_registry
             sqlmodel_init(self=__pydantic_self__, data=data)
 
     def __setattr__(self, name: str, value: Any) -> None:
-        if name in {"_sa_instance_state"}:
+        if name == "_sa_instance_state":
             self.__dict__[name] = value
             return
-        else:
-            # Set in SQLAlchemy, before Pydantic to trigger events and updates
-            if is_table_model_class(self.__class__) and is_instrumented(self, name):
-                set_attribute(self, name, value)
-            # Set in Pydantic model to trigger possible validation changes, only for
-            # non relationship values
-            if name not in self.__sqlmodel_relationships__:
+        cls = type(self)
+        if is_table_model_class(cls) and is_instrumented(self, name):
+            field = cls.model_fields.get(name)
+            if field is not None and (
+                cls.model_config.get("validate_assignment")
+                or cls.model_config.get("frozen")
+                or field.frozen
+            ):
+                self._set_validated_attribute(name, value)
+                return
+            set_attribute(self, name, value)
+        if name not in self.__sqlmodel_relationships__:
+            super().__setattr__(name, value)
+
+    def _set_validated_attribute(self, name: str, value: Any) -> None:
+        previous = self.__dict__.get(name, Undefined)
+        was_set = name in self.model_fields_set
+        state = inspect(self)
+        session = state.session
+        # A validator reading another expired field can refresh the entire row
+        # and overwrite the value being validated.
+        was_expired = name in state.expired_attributes
+        state.expired_attributes.discard(name)
+        try:
+            # A model validator can trigger a lazy load while the unvalidated
+            # value is already in __dict__. Don't flush it to the database.
+            with session.no_autoflush if session is not None else nullcontext():
                 super().__setattr__(name, value)
+                value = self.__dict__[name]
+        finally:
+            if was_expired:
+                state.expired_attributes.add(name)
+            # Restore the old value so SQLAlchemy records the correct history
+            # and only fires events for accepted values.
+            if previous is Undefined:
+                self.__dict__.pop(name, None)
+            else:
+                self.__dict__[name] = previous
+            if not was_set:
+                self.model_fields_set.discard(name)
+        set_attribute(self, name, value)
+        # SQLAlchemy listeners can replace the value. Keep the one Pydantic validated.
+        self.__dict__[name] = value
+        self.model_fields_set.add(name)
 
     def __repr_args__(self) -> Sequence[tuple[str | None, Any]]:
         # Don't show SQLAlchemy private attributes
