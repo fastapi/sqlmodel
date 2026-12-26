@@ -2,6 +2,8 @@
 
 ## Latest Changes
 
+## 0.0.53 (2026-12-26)
+
 ### Fixes
 
 * 🐛 Prevent rejected assignments from changing table models. PR [#2173](https://github.com/fastapi/sqlmodel/pull/2173) by [@tiangolo](https://github.com/tiangolo).
