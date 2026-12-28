@@ -2,6 +2,10 @@
 
 ## Latest Changes
 
+### Internal
+
+* 🔒 Generate attestations for PyPI releases. PR [#2176](https://github.com/fastapi/sqlmodel/pull/2176) by [@tiangolo](https://github.com/tiangolo).
+
 ## 0.0.53 (2026-12-26)
 
 ### Fixes
