@@ -87,7 +87,11 @@ class Session(_Session):
             _add_event=_add_event,
         )
         if isinstance(statement, SelectOfScalar):
-            return results.scalars()
+            keys = results.keys()
+            # Unnamed ORM aliases have a None key that len(keys) omits.
+            columns = statement.column_descriptions if None in keys else keys
+            if len(columns) == 1:
+                return results.scalars()
         return results  # type: ignore
 
     @deprecated(
