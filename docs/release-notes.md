@@ -2,6 +2,8 @@
 
 ## Latest Changes
 
+## 0.0.54 (2026-12-28)
+
 ### Fixes
 
 * 🐛 Preserve added columns in `Session.exec()`. PR [#2177](https://github.com/fastapi/sqlmodel/pull/2177) by [@tiangolo](https://github.com/tiangolo).
