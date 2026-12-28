@@ -2,6 +2,10 @@
 
 ## Latest Changes
 
+### Fixes
+
+* 🐛 Preserve added columns in `Session.exec()`. PR [#2177](https://github.com/fastapi/sqlmodel/pull/2177) by [@tiangolo](https://github.com/tiangolo).
+
 ### Internal
 
 * 🔒 Generate attestations for PyPI releases. PR [#2176](https://github.com/fastapi/sqlmodel/pull/2176) by [@tiangolo](https://github.com/tiangolo).
