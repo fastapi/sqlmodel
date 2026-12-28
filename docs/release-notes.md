@@ -2,6 +2,10 @@
 
 ## Latest Changes
 
+### Features
+
+* ✨ Add `pattern` to `Field()` and deprecate `regex`. PR [#2179](https://github.com/fastapi/sqlmodel/pull/2179) by [@tiangolo](https://github.com/tiangolo).
+
 ## 0.0.54 (2026-12-28)
 
 ### Fixes
