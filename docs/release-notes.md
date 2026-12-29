@@ -2,6 +2,10 @@
 
 ## Latest Changes
 
+### Features
+
+* ✨ Add `frozen` to `Field()` and deprecate `allow_mutation`. PR [#2184](https://github.com/fastapi/sqlmodel/pull/2184) by [@tiangolo](https://github.com/tiangolo).
+
 ## 0.0.57 (2026-12-29)
 
 ### Fixes
