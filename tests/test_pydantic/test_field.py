@@ -5,7 +5,7 @@ from typing import Annotated, Any, Literal
 import pytest
 from pydantic import ValidationError
 from sqlmodel import Discriminator, Field, SQLModel, Tag
-from sqlmodel.exceptions import SQLModelDeprecationWarning
+from sqlmodel.exceptions import SQLModelDeprecationWarning, SQLModelError
 
 
 def test_decimal():
@@ -88,6 +88,14 @@ def test_repr():
 
     instance = Model(id=123, foo="bar")
     assert "foo=" not in repr(instance)
+
+
+@pytest.mark.parametrize("value", [True, False])
+def test_removed_field_parameters(value: bool) -> None:
+    with pytest.raises(SQLModelError, match="`const`.*`Literal`"):
+        Field(const=value)
+    with pytest.raises(SQLModelError, match="`unique_items`.*`set`"):
+        Field(unique_items=value)
 
 
 def test_min_items():
