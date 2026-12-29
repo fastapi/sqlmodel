@@ -2,6 +2,7 @@ from collections.abc import Mapping, Sequence
 from typing import (
     Any,
     TypeVar,
+    TypeVarTuple,
     cast,
     overload,
 )
@@ -24,23 +25,24 @@ from ...sql.base import Executable
 from ...sql.expression import Select, SelectOfScalar
 
 _TSelectParam = TypeVar("_TSelectParam", bound=Any)
+_Ts = TypeVarTuple("_Ts")
 
 
 class AsyncSession(_AsyncSession):
-    sync_session_class: type[Session] = Session
-    sync_session: Session
+    sync_session_class: type[Session] = Session  # ty: ignore[incompatible-mutable-override]
+    sync_session: Session  # ty: ignore[incompatible-mutable-override]
 
     @overload
     async def exec(
         self,
-        statement: Select[_TSelectParam],
+        statement: Select[*_Ts],
         *,
         params: Mapping[str, Any] | Sequence[Mapping[str, Any]] | None = None,
         execution_options: Mapping[str, Any] = util.EMPTY_DICT,
         bind_arguments: dict[str, Any] | None = None,
         _parent_execute_state: Any | None = None,
         _add_event: Any | None = None,
-    ) -> TupleResult[_TSelectParam]: ...
+    ) -> TupleResult[tuple[*_Ts]]: ...
 
     @overload
     async def exec(
@@ -64,11 +66,11 @@ class AsyncSession(_AsyncSession):
         bind_arguments: dict[str, Any] | None = None,
         _parent_execute_state: Any | None = None,
         _add_event: Any | None = None,
-    ) -> CursorResult[Any]: ...
+    ) -> CursorResult[*tuple[Any, ...]]: ...
 
     async def exec(
         self,
-        statement: Select[_TSelectParam]
+        statement: Select[*_Ts]
         | SelectOfScalar[_TSelectParam]
         | Executable[_TSelectParam]
         | UpdateBase,
@@ -78,7 +80,11 @@ class AsyncSession(_AsyncSession):
         bind_arguments: dict[str, Any] | None = None,
         _parent_execute_state: Any | None = None,
         _add_event: Any | None = None,
-    ) -> TupleResult[_TSelectParam] | ScalarResult[_TSelectParam] | CursorResult[Any]:
+    ) -> (
+        TupleResult[tuple[*_Ts]]
+        | ScalarResult[_TSelectParam]
+        | CursorResult[*tuple[Any, ...]]
+    ):
         if execution_options:
             execution_options = util.immutabledict(execution_options).union(
                 _EXECUTE_OPTIONS
@@ -96,7 +102,7 @@ class AsyncSession(_AsyncSession):
             _add_event=_add_event,
         )
         result_value = await _ensure_sync_result(
-            cast(Result[_TSelectParam], result), self.exec
+            cast(Result[*tuple[Any, ...]], result), self.exec
         )
         return result_value  # type: ignore
 
@@ -131,7 +137,7 @@ class AsyncSession(_AsyncSession):
         bind_arguments: dict[str, Any] | None = None,
         _parent_execute_state: Any | None = None,
         _add_event: Any | None = None,
-    ) -> Result[Any]:
+    ) -> Result[*tuple[Any, ...]]:
         """
         🚨 You probably want to use `session.exec()` instead of `session.execute()`.
 
