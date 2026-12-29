@@ -22,16 +22,37 @@ env:
 
 jobs:
   test:
+    name: Test (${{ matrix.os }}, Python ${{ matrix.python-version }}, ${{ matrix.uv-resolution }}, ${{ matrix.database || 'sqlite' }})
+    # Run scheduled jobs only on the main repository (disable cron on forks)
+    if: ${{ github.repository_owner == 'fastapi' || github.event_name != 'schedule' }}
     strategy:
       matrix:
         os: [ ubuntu-latest, windows-latest, macos-latest ]
-        python-version: [ "3.14" ]
+        python-version: [ "3.15", "3.15t" ]
         uv-resolution:
           - highest
         include:
           - os: ubuntu-latest
-            python-version: "3.10"
+            python-version: "3.14"
+            uv-resolution: highest
+            database: postgres
+            database-url: postgresql+psycopg://sqlmodel:sqlmodel@127.0.0.1:15432/sqlmodel_test
+          - os: ubuntu-latest
+            python-version: "3.15"
+            database: postgres
+            database-url: postgresql+psycopg://sqlmodel:sqlmodel@127.0.0.1:15432/sqlmodel_test
+          - os: ubuntu-latest
+            python-version: "3.15t"
+            database: mysql
+            database-url: mysql+pymysql://sqlmodel:sqlmodel@127.0.0.1:13306/sqlmodel_test
+          - os: ubuntu-latest
+            python-version: "3.11"
             uv-resolution: lowest-direct
+            database: mysql
+            database-url: mysql+pymysql://sqlmodel:sqlmodel@127.0.0.1:13306/sqlmodel_test
+          - os: ubuntu-latest
+            python-version: "3.11"
+            uv-resolution: highest
           - os: macos-latest
             python-version: "3.11"
             uv-resolution: highest
@@ -41,6 +62,8 @@ jobs:
           - os: ubuntu-latest
             python-version: "3.13"
             uv-resolution: highest
+            database: mariadb
+            database-url: mariadb+pymysql://sqlmodel:sqlmodel@127.0.0.1:13307/sqlmodel_test
           - os: macos-latest
             python-version: "3.13"
             uv-resolution: highest
@@ -50,16 +73,18 @@ jobs:
     env:
       UV_PYTHON: ${{ matrix.python-version }}
       UV_RESOLUTION: ${{ matrix.uv-resolution }}
+      DATABASE: ${{ matrix.database || 'sqlite' }}
+      DATABASE_URL: ${{ matrix.database-url || 'sqlite://' }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Set up Python
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
       - name: Setup uv
-        uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        uses: astral-sh/setup-uv@v10.4.0
         with:
           version: "latest-known"
           enable-cache: true
@@ -68,24 +93,34 @@ jobs:
             uv.lock
       # Allow debugging with tmate
       - name: Setup tmate session
-        uses: mxschmitt/action-tmate@35b54afac29c97fb54faba5b513f8fbd1882f113 # v3.24
+        uses: mxschmitt/action-tmate@v3.24
         if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.debug_enabled == 'true' }}
         with:
           limit-access-to-actor: true
       - name: Install Dependencies
-        run: uv sync --no-dev --group tests
+        run: uv sync --no-dev --group tests ${{ matrix.database == 'postgres' && '--group tests-postgres' || '' }}
+      - name: Start Database
+        if: matrix.database
+        run: docker compose up --wait --wait-timeout 120 "$DATABASE"
       - run: mkdir coverage
       - name: Test
         run: uv run bash scripts/test.sh
         env:
-          COVERAGE_FILE: coverage/.coverage.${{ runner.os }}-py${{ matrix.python-version }}-${{ matrix.pydantic-version }}
-          CONTEXT: ${{ runner.os }}-py${{ matrix.python-version }}
+          COVERAGE_FILE: coverage/.coverage.${{ runner.os }}-py${{ matrix.python-version }}-${{ matrix.database || 'sqlite' }}
+          CONTEXT: ${{ runner.os }}-py${{ matrix.python-version }}-${{ matrix.database || 'sqlite' }}
       - name: Store coverage files
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@v7.0.2
         with:
-          name: coverage-${{ runner.os }}-${{ matrix.python-version }}-${{ matrix.pydantic-version }}
+          name: coverage-data-${{ runner.os }}-${{ matrix.python-version }}-${{ matrix.database || 'sqlite' }}
           path: coverage
           include-hidden-files: true
+          overwrite: true
+      - name: Show Database Logs
+        if: ${{ failure() && matrix.database }}
+        run: docker compose logs --no-color "$DATABASE"
+      - name: Stop Database
+        if: ${{ always() && matrix.database }}
+        run: docker compose down --volumes
 
   coverage-combine:
     needs:
@@ -93,14 +128,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version-file: ".python-version"
       - name: Setup uv
-        uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        uses: astral-sh/setup-uv@v10.4.0
         with:
           version: "latest-known"
           enable-cache: true
@@ -108,22 +143,38 @@ jobs:
             pyproject.toml
             uv.lock
       - name: Get coverage files
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@v8.0.2
         with:
-          pattern: coverage-*
+          pattern: coverage-data-*
           path: coverage
           merge-multiple: true
       - name: Install Dependencies
         run: uv sync --locked --no-dev --group tests
-      - run: ls -la coverage
       - run: uv run coverage combine coverage
-      - run: uv run coverage html --title "Coverage for ${{ github.sha }}"
+      - name: Generate coverage reports
+        run: |
+          uv run coverage html --fail-under=0 --title "Coverage for $GITHUB_SHA"
+          total=$(uv run coverage report --format=total --precision=2 --fail-under=0)
+          printf '{"coverage": %s}\n' "$total" > summary.json
       - name: Store coverage HTML
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        id: coverage-html
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: coverage-html
           path: htmlcov
-          include-hidden-files: true
+          if-no-files-found: error
+          overwrite: true
+      - name: Store coverage summary
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: coverage-summary
+          path: summary.json
+          if-no-files-found: error
+          overwrite: true
+      - name: Link to the coverage report
+        env:
+          ARTIFACT_ID: ${{ steps.coverage-html.outputs.artifact-id }}
+        run: echo "[Coverage report](https://artifact-viewer.fastapicloud.dev/artifacts/$GITHUB_REPOSITORY/$ARTIFACT_ID/)" >> "$GITHUB_STEP_SUMMARY"
       - run: uv run coverage report --fail-under=99
 
   # https://github.com/marketplace/actions/alls-green#why
@@ -136,6 +187,6 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Decide whether the needed jobs succeeded or failed
-        uses: re-actors/alls-green@05ac9388f0aebcb5727afa17fcccfecd6f8ec5fe # v1.2.2
+        uses: re-actors/alls-green@v1.3.0
         with:
           jobs: ${{ toJSON(needs) }}

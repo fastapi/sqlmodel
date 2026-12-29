@@ -16,7 +16,7 @@ class Hero(SQLModel, table=True):
     age: int | None = Field(default=None, index=True)
 
     team_id: int | None = Field(
-        default=None, foreign_key="team.id", ondelete="RESTRICT"
+        default=None, foreign_key="team.id", ondelete="SET NULL"
     )
     team: Team | None = Relationship(back_populates="heroes")
 
@@ -29,8 +29,9 @@ engine = create_engine(sqlite_url, echo=True)
 
 def create_db_and_tables():
     SQLModel.metadata.create_all(engine)
-    with engine.connect() as connection:
-        connection.execute(text("PRAGMA foreign_keys=ON"))  # for SQLite only
+    if engine.dialect.name == "sqlite":
+        with engine.connect() as connection:
+            connection.execute(text("PRAGMA foreign_keys=ON"))
 
 
 def create_heroes():
@@ -103,6 +104,7 @@ def main():
     create_db_and_tables()
     create_heroes()
     delete_team()
+    select_deleted_heroes()
 
 
 if __name__ == "__main__":

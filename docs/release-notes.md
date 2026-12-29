@@ -2,6 +2,147 @@
 
 ## Latest Changes
 
+## 0.0.55 (2026-12-28)
+
+### Features
+
+* ✨ Add `pattern` to `Field()` and deprecate `regex`. PR [#2179](https://github.com/fastapi/sqlmodel/pull/2179) by [@tiangolo](https://github.com/tiangolo).
+
+## 0.0.54 (2026-12-28)
+
+### Fixes
+
+* 🐛 Preserve added columns in `Session.exec()`. PR [#2177](https://github.com/fastapi/sqlmodel/pull/2177) by [@tiangolo](https://github.com/tiangolo).
+
+### Internal
+
+* 🔒 Generate attestations for PyPI releases. PR [#2176](https://github.com/fastapi/sqlmodel/pull/2176) by [@tiangolo](https://github.com/tiangolo).
+
+## 0.0.53 (2026-12-26)
+
+### Fixes
+
+* 🐛 Prevent rejected assignments from changing table models. PR [#2173](https://github.com/fastapi/sqlmodel/pull/2173) by [@tiangolo](https://github.com/tiangolo).
+
+## 0.0.52 (2026-12-25)
+
+### Fixes
+
+* 🐛 Fix model initialization after an exception in `model_validate()`. PR [#2171](https://github.com/fastapi/sqlmodel/pull/2171) by [@tiangolo](https://github.com/tiangolo).
+
+### Docs
+
+* 📝 Document how to upgrade an existing app with the SQLModel skill. PR [#2161](https://github.com/fastapi/sqlmodel/pull/2161) by [@tiangolo](https://github.com/tiangolo).
+
+### Internal
+
+* 🔨 Get rid of `pull_request_target` trigger in GH workflows. PR [#2155](https://github.com/fastapi/sqlmodel/pull/2155) by [@YuriiMotov](https://github.com/YuriiMotov).
+
+## 0.0.51 (2026-12-16)
+
+### Docs
+
+* 📝 Add an upgrade guide and field recommendations to the SQLModel skill. PR [#2159](https://github.com/fastapi/sqlmodel/pull/2159) by [@tiangolo](https://github.com/tiangolo).
+
+### Internal
+
+* ⬆️ Bump ty to 1.0.0 and resolve typing issues. PR [#2153](https://github.com/fastapi/sqlmodel/pull/2153) by [@YuriiMotov](https://github.com/YuriiMotov).
+* 🔧 Publish coverage reports with Artifact Viewer. PR [#2154](https://github.com/fastapi/sqlmodel/pull/2154) by [@tiangolo](https://github.com/tiangolo).
+* ⬆ Bump the python-packages group across 1 directory with 15 updates. PR [#2151](https://github.com/fastapi/sqlmodel/pull/2151) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆ Bump the github-actions group with 3 updates. PR [#2150](https://github.com/fastapi/sqlmodel/pull/2150) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆ Bump sqlalchemy from 2.1.6 to 2.1.9. PR [#2152](https://github.com/fastapi/sqlmodel/pull/2152) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆ Bump pre-commit hooks. PR [#2149](https://github.com/fastapi/sqlmodel/pull/2149) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
+* 🔒️ Generate GH actions workflow lockfile and bump Zizmor. PR [#2142](https://github.com/fastapi/sqlmodel/pull/2142) by [@YuriiMotov](https://github.com/YuriiMotov).
+* 👷 Limit the full test matrix to Python 3.15. PR [#2141](https://github.com/fastapi/sqlmodel/pull/2141) by [@tiangolo](https://github.com/tiangolo).
+
+## 0.0.50 (2026-11-13)
+
+### Breaking Changes
+
+* 💥 Drop support for Python 3.10. PR [#2139](https://github.com/fastapi/sqlmodel/pull/2139) by [@tiangolo](https://github.com/tiangolo).
+
+## 0.0.49 (2026-11-11)
+
+### Upgrades
+
+* ⬆️ Add support for Python 3.15 and 3.15t. PR [#2136](https://github.com/fastapi/sqlmodel/pull/2136) by [@tiangolo](https://github.com/tiangolo).
+* ⬆️ Upgrade markdown-include-variants to 0.0.10. PR [#2130](https://github.com/fastapi/sqlmodel/pull/2130) by [@tiangolo](https://github.com/tiangolo).
+
+### Docs
+
+* 📝 Use Annotated for FastAPI parameters. PR [#2133](https://github.com/fastapi/sqlmodel/pull/2133) by [@tiangolo](https://github.com/tiangolo).
+* 📝 Adopt unversioned documentation snippets. PR [#2132](https://github.com/fastapi/sqlmodel/pull/2132) by [@tiangolo](https://github.com/tiangolo).
+* 🎨 Use the Zensical modern theme for docs. PR [#2128](https://github.com/fastapi/sqlmodel/pull/2128) by [@tiangolo](https://github.com/tiangolo).
+* 📝 Add AI development guidance and coding agent notices. PR [#2127](https://github.com/fastapi/sqlmodel/pull/2127) by [@tiangolo](https://github.com/tiangolo).
+* 📝 Hide formatting guards in HTML comments. PR [#2115](https://github.com/fastapi/sqlmodel/pull/2115) by [@tiangolo](https://github.com/tiangolo).
+* 🎨 Enable Ruff formatting for Python in Markdown. PR [#2114](https://github.com/fastapi/sqlmodel/pull/2114) by [@tiangolo](https://github.com/tiangolo).
+
+### Internal
+
+* 🔥 Remove obsolete docs snippet commands. PR [#2135](https://github.com/fastapi/sqlmodel/pull/2135) by [@tiangolo](https://github.com/tiangolo).
+* 🔧 Add an agent skills note to GitHub releases. PR [#2134](https://github.com/fastapi/sqlmodel/pull/2134) by [@tiangolo](https://github.com/tiangolo).
+* 🐛 Preserve snippet variants when cleaning up docs sources. PR [#2131](https://github.com/fastapi/sqlmodel/pull/2131) by [@tiangolo](https://github.com/tiangolo).
+* ⬆ Bump the python-packages group across 1 directory with 9 updates. PR [#2123](https://github.com/fastapi/sqlmodel/pull/2123) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆ Bump pre-commit hooks. PR [#2120](https://github.com/fastapi/sqlmodel/pull/2120) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
+* ⬆ Bump sqlalchemy from 2.0.54 to 2.0.55 and from 2.1.3 to 2.1.6. PR [#2124](https://github.com/fastapi/sqlmodel/pull/2124) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆ Bump the github-actions group with 6 updates. PR [#2122](https://github.com/fastapi/sqlmodel/pull/2122) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* 👷 Disable test workflow run by cron on forks. PR [#1611](https://github.com/fastapi/sqlmodel/pull/1611) by [@YuriiMotov](https://github.com/YuriiMotov).
+
+## 0.0.48 (2026-10-06)
+
+### Features
+
+* ✨ Add support for SQLAlchemy 2.1. PR [#2112](https://github.com/fastapi/sqlmodel/pull/2112) by [@tiangolo](https://github.com/tiangolo).
+
+### Internal
+
+* ⬆ Bump the python-packages group across 1 directory with 8 updates. PR [#2110](https://github.com/fastapi/sqlmodel/pull/2110) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆ Bump the github-actions group with 3 updates. PR [#2109](https://github.com/fastapi/sqlmodel/pull/2109) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆ Bump pre-commit hooks. PR [#2108](https://github.com/fastapi/sqlmodel/pull/2108) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
+
+## 0.0.47 (2026-09-23)
+
+### Features
+
+* ✨ Add direct support for PostgreSQL, MySQL, and MariaDB, include in CI tests. PR [#2103](https://github.com/fastapi/sqlmodel/pull/2103) by [@tiangolo](https://github.com/tiangolo).
+
+## 0.0.46 (2026-09-22)
+
+### Fixes
+
+* 🐛 Fix timedelta arithmetic with UTC datetime fields. PR [#2101](https://github.com/fastapi/sqlmodel/pull/2101) by [@tiangolo](https://github.com/tiangolo).
+
+## 0.0.45 (2026-09-21)
+
+### Breaking Changes
+
+* ✨ Use UTC datetimes by default. PR [#2099](https://github.com/fastapi/sqlmodel/pull/2099) by [@tiangolo](https://github.com/tiangolo).
+
+`datetime` fields now use `UTCDateTime`, a custom type based on `DateTime(timezone=True)`. It requires aware datetime parameters, normalizes them to UTC, and returns aware UTC values from database reads, including on SQLite and MySQL/MariaDB. Pydantic's `AwareDatetime` uses the same type, while `NaiveDatetime` explicitly selects `DateTime(timezone=False)`. Plain `datetime` validation still accepts both aware and naive values, but naive database parameters now raise an error.
+
+Existing databases are not changed automatically. To retain naive storage, use `NaiveDatetime` or an explicit `Field(sa_type=DateTime(timezone=False))`. Explicit SQLAlchemy types retain their existing behavior. PostgreSQL needs a column migration that explicitly specifies the timezone of existing values. SQLite and MySQL/MariaDB keep their column definitions, but existing non-UTC values need a data migration before adopting the new type. Update datetime producers, query parameters, comparisons, and any database defaults to follow the new UTC convention.
+
+Read [Datetimes and Timezones: Upgrade Existing Applications](https://sqlmodel.tiangolo.com/advanced/datetime/#upgrade-existing-applications) before upgrading.
+
+## 0.0.44 (2026-09-21)
+
+### Refactors
+
+* ♻️ Replace the dataclass_transform shim with typing_extensions. PR [#2097](https://github.com/fastapi/sqlmodel/pull/2097) by [@tiangolo](https://github.com/tiangolo).
+
+## 0.0.43 (2026-09-21)
+
+### Fixes
+
+* 🐛 Fix SQLAlchemy type handling in `Field`. PR [#2095](https://github.com/fastapi/sqlmodel/pull/2095) by [@tiangolo](https://github.com/tiangolo).
+
+### Internal
+
+* ⬆ Bump sqlalchemy from 2.0.51 to 2.0.52. PR [#2086](https://github.com/fastapi/sqlmodel/pull/2086) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆ Bump the python-packages group with 9 updates. PR [#2085](https://github.com/fastapi/sqlmodel/pull/2085) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆ Bump the github-actions group with 4 updates. PR [#2084](https://github.com/fastapi/sqlmodel/pull/2084) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆ Bump pre-commit hooks. PR [#2083](https://github.com/fastapi/sqlmodel/pull/2083) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
+
 ## 0.0.42 (2026-08-28)
 
 ### Features

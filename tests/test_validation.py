@@ -1,6 +1,11 @@
+from contextvars import Context
+
 import pytest
-from pydantic.error_wrappers import ValidationError
-from sqlmodel import SQLModel
+from pydantic import ValidationError, model_validator
+from sqlalchemy import Engine, inspect
+from sqlalchemy.orm import validates
+from sqlmodel import Field, Session, SQLModel, insert
+from sqlmodel.main import SQLModelConfig
 
 
 def test_validation_pydantic_v2(clear_sqlmodel):
@@ -29,3 +34,152 @@ def test_validation_pydantic_v2(clear_sqlmodel):
 
     with pytest.raises(ValidationError):
         Hero.model_validate({"name": None, "age": 25})
+
+
+def test_model_init_after_failed_table_init() -> None:
+    class BrokenModel(SQLModel, table=True):
+        id: int = Field(primary_key=True)
+
+        def __init__(self, **data):
+            raise RuntimeError("Initialization failed")
+
+    class Hero(SQLModel):
+        name: str
+
+    def check_init() -> None:
+        with pytest.raises(RuntimeError, match="Initialization failed"):
+            BrokenModel.model_validate({"id": 1})
+
+        assert Hero(name="Deadpond").model_dump() == {"name": "Deadpond"}
+
+    # Keep a regression from affecting subsequent tests.
+    Context().run(check_init)
+
+
+@pytest.mark.parametrize("expired", [False, True])
+def test_rejected_assignment_preserves_pending_changes(
+    database_engine: Engine, expired: bool
+) -> None:
+    class Hero(SQLModel, table=True):
+        model_config = SQLModelConfig(validate_assignment=True)
+
+        id: int = Field(primary_key=True)
+        name: str
+        age: int = Field(ge=0)
+
+    SQLModel.metadata.create_all(database_engine)
+    with Session(database_engine) as session:
+        session.add(Hero(id=1, name="Deadpond", age=30))
+        session.commit()
+
+        hero = session.get(Hero, 1)
+        assert hero
+        if expired:
+            session.expire(hero, ["age"])
+        hero.name = "Rusty-Man"
+        with pytest.raises(ValidationError):
+            hero.age = -1
+
+        assert not inspect(hero).attrs.age.history.has_changes()
+        assert hero.age == 30
+        session.commit()
+        session.refresh(hero)
+        assert hero.age == 30
+        assert hero.name == "Rusty-Man"
+
+
+def test_assignment_preserves_pydantic_value_after_sqlalchemy_validator(
+    database_engine: Engine,
+) -> None:
+    validated_names: list[str] = []
+
+    class Hero(SQLModel, table=True):
+        model_config = SQLModelConfig(validate_assignment=True)
+
+        id: int = Field(primary_key=True)
+        name: str = Field(min_length=3)
+
+        @validates("name")
+        def strip_name(self, key: str, value: str) -> str:
+            validated_names.append(value)
+            return value.strip()
+
+    SQLModel.metadata.create_all(database_engine)
+    with Session(database_engine) as session:
+        session.exec(insert(Hero).values(id=1, name="Deadpond"))
+        hero = session.get(Hero, 1)
+        assert hero
+        with pytest.raises(ValidationError):
+            hero.name = "A"
+        hero.name = " A "
+        assert validated_names == [" A "]
+        assert hero.name == " A "
+        session.commit()
+        session.refresh(hero)
+        assert hero.name == " A "
+
+
+@pytest.mark.parametrize("expire_on_commit", [False, True])
+def test_sqlmodel_update_preserves_validated_assignment(
+    database_engine: Engine, expire_on_commit: bool
+) -> None:
+    class Booking(SQLModel, table=True):
+        model_config = SQLModelConfig(validate_assignment=True)
+
+        id: int = Field(primary_key=True)
+        start: int
+        end: int
+
+        @model_validator(mode="after")
+        def check_dates(self):
+            if self.start >= self.end:
+                raise ValueError("Invalid dates")
+            return self
+
+    SQLModel.metadata.create_all(database_engine)
+    with Session(database_engine, expire_on_commit=expire_on_commit) as session:
+        session.exec(insert(Booking).values(id=1, start=1, end=5))
+        booking = session.get(Booking, 1)
+        assert booking
+        session.commit()
+
+        with pytest.raises(ValidationError, match="Invalid dates"):
+            booking.sqlmodel_update({"start": 6})
+        assert booking not in session.dirty
+        assert "start" not in booking.model_fields_set
+        assert booking.start == 1
+        session.commit()
+
+        # Loading end during validation must not overwrite the new start.
+        booking.sqlmodel_update({"start": "2"})
+        assert booking.start == 2
+        # Reading the expired end date during validation can trigger autoflush.
+        session.expire(booking, ["end"])
+        with pytest.raises(ValidationError, match="Invalid dates"):
+            booking.sqlmodel_update({"start": 7})
+        assert booking.start == 2
+        assert "start" in booking.model_fields_set
+        session.commit()
+        session.refresh(booking)
+        assert booking.start == 2
+
+
+@pytest.mark.parametrize("frozen_model", [False, True])
+def test_rejected_frozen_assignment(
+    database_engine: Engine, frozen_model: bool
+) -> None:
+    class Hero(SQLModel, table=True):
+        model_config = SQLModelConfig(frozen=frozen_model)
+
+        id: int = Field(primary_key=True)
+        name: str = Field(schema_extra={"frozen": not frozen_model})
+
+    SQLModel.metadata.create_all(database_engine)
+    with Session(database_engine) as session:
+        session.exec(insert(Hero).values(id=1, name="Deadpond"))
+        hero = session.get(Hero, 1)
+        assert hero
+        with pytest.raises(ValidationError, match="frozen"):
+            hero.name = "Rusty-Man"
+        assert hero.name == "Deadpond"
+        assert hero not in session.dirty

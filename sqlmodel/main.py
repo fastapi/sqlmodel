@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import builtins
 import ipaddress
+import re
 import uuid
 import warnings
 from collections.abc import Callable, Mapping, Sequence, Set
+from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
@@ -20,11 +22,12 @@ from typing import (
     TypeVar,
     Union,
     cast,
+    dataclass_transform,
     get_origin,
     overload,
 )
 
-from pydantic import BaseModel, Discriminator, EmailStr
+from pydantic import AwareDatetime, BaseModel, Discriminator, EmailStr, NaiveDatetime
 from pydantic.fields import FieldInfo as PydanticFieldInfo
 from sqlalchemy import (
     Boolean,
@@ -51,6 +54,7 @@ from sqlalchemy.orm.decl_api import DeclarativeMeta
 from sqlalchemy.orm.instrumentation import is_instrumented
 from sqlalchemy.sql.schema import MetaData
 from sqlalchemy.sql.sqltypes import LargeBinary, Time, Uuid
+from sqlalchemy.types import TypeEngine
 from typing_extensions import deprecated
 
 from ._compat import (
@@ -73,7 +77,8 @@ from ._compat import (
     sqlmodel_init,
     sqlmodel_validate,
 )
-from .sql.sqltypes import AutoString
+from .exceptions import SQLModelDeprecationWarning
+from .sql.sqltypes import AutoString, UTCDateTime
 
 if TYPE_CHECKING:
     from pydantic._internal._model_construction import ModelMetaclass as ModelMetaclass
@@ -81,7 +86,6 @@ if TYPE_CHECKING:
     from pydantic_core import PydanticUndefined as Undefined
     from pydantic_core import PydanticUndefinedType as UndefinedType
 
-_T = TypeVar("_T")
 NoArgAnyCallable = Callable[[], Any]
 IncEx: TypeAlias = (
     set[int]
@@ -89,6 +93,7 @@ IncEx: TypeAlias = (
     | Mapping[int, Union["IncEx", bool]]
     | Mapping[str, Union["IncEx", bool]]
 )
+SaTypeOrInstance: TypeAlias = TypeEngine[Any] | type[TypeEngine[Any]]
 OnDeleteType = Literal["CASCADE", "SET NULL", "RESTRICT"]
 
 CONST_DEPRECATION_MSG = "`const` is deprecated and doesn't work, use `Literal` instead"
@@ -101,16 +106,9 @@ MIN_ITEMS_DEPRECATION_MSG = (
 MAX_ITEMS_DEPRECATION_MSG = (
     "`max_items` is deprecated and will be removed, use `max_length` instead"
 )
-
-
-def __dataclass_transform__(
-    *,
-    eq_default: bool = True,
-    order_default: bool = False,
-    kw_only_default: bool = False,
-    field_descriptors: tuple[type | Callable[..., Any], ...] = (()),
-) -> Callable[[_T], _T]:
-    return lambda a: a
+REGEX_DEPRECATION_MSG = (
+    "`regex` is deprecated and will be removed. Use `pattern` instead."
+)
 
 
 class FieldInfo(PydanticFieldInfo):  # ty: ignore[subclass-of-final-class]
@@ -165,6 +163,11 @@ class FieldInfo(PydanticFieldInfo):  # ty: ignore[subclass-of-final-class]
                 raise RuntimeError(
                     "Passing sa_type is not supported when also passing a sa_column"
                 )
+        if sa_column_kwargs is not Undefined and "type_" in sa_column_kwargs:
+            raise RuntimeError(
+                "Passing type_ is not supported in sa_column_kwargs, "
+                "use sa_type instead"
+            )
         if ondelete is not Undefined:
             if foreign_key is Undefined:
                 raise RuntimeError("ondelete can only be used with foreign_key")
@@ -221,7 +224,7 @@ class FieldInfoMetadata:
     ondelete: OnDeleteType | UndefinedType = Undefined
     unique: bool | UndefinedType = Undefined
     index: bool | UndefinedType = Undefined
-    sa_type: type[Any] | UndefinedType = Undefined
+    sa_type: SaTypeOrInstance | UndefinedType = Undefined
     sa_column: Column[Any] | UndefinedType = Undefined
     sa_column_args: Sequence[Any] | UndefinedType = Undefined
     sa_column_kwargs: Mapping[str, Any] | UndefinedType = Undefined
@@ -284,7 +287,8 @@ def Field(
     min_length: int | None = None,
     max_length: int | None = None,
     allow_mutation: bool = True,
-    regex: str | None = None,
+    pattern: str | re.Pattern[str] | None = None,
+    regex: Annotated[str | None, deprecated(REGEX_DEPRECATION_MSG)] = None,
     discriminator: str | Discriminator | None = None,
     repr: bool = True,
     primary_key: bool | UndefinedType = Undefined,
@@ -292,7 +296,7 @@ def Field(
     unique: bool | UndefinedType = Undefined,
     nullable: bool | UndefinedType = Undefined,
     index: bool | UndefinedType = Undefined,
-    sa_type: type[Any] | UndefinedType = Undefined,
+    sa_type: SaTypeOrInstance | UndefinedType = Undefined,
     sa_column_args: Sequence[Any] | UndefinedType = Undefined,
     sa_column_kwargs: Mapping[str, Any] | UndefinedType = Undefined,
     schema_extra: dict[str, Any] | None = None,
@@ -339,7 +343,8 @@ def Field(
     min_length: int | None = None,
     max_length: int | None = None,
     allow_mutation: bool = True,
-    regex: str | None = None,
+    pattern: str | re.Pattern[str] | None = None,
+    regex: Annotated[str | None, deprecated(REGEX_DEPRECATION_MSG)] = None,
     discriminator: str | Discriminator | None = None,
     repr: bool = True,
     primary_key: bool | UndefinedType = Undefined,
@@ -348,7 +353,7 @@ def Field(
     unique: bool | UndefinedType = Undefined,
     nullable: bool | UndefinedType = Undefined,
     index: bool | UndefinedType = Undefined,
-    sa_type: type[Any] | UndefinedType = Undefined,
+    sa_type: SaTypeOrInstance | UndefinedType = Undefined,
     sa_column_args: Sequence[Any] | UndefinedType = Undefined,
     sa_column_kwargs: Mapping[str, Any] | UndefinedType = Undefined,
     schema_extra: dict[str, Any] | None = None,
@@ -403,7 +408,8 @@ def Field(
     min_length: int | None = None,
     max_length: int | None = None,
     allow_mutation: bool = True,
-    regex: str | None = None,
+    pattern: str | re.Pattern[str] | None = None,
+    regex: Annotated[str | None, deprecated(REGEX_DEPRECATION_MSG)] = None,
     discriminator: str | Discriminator | None = None,
     repr: bool = True,
     sa_column: Column[Any] | UndefinedType = Undefined,
@@ -448,7 +454,8 @@ def Field(
     min_length: int | None = None,
     max_length: int | None = None,
     allow_mutation: bool = True,
-    regex: str | None = None,
+    pattern: str | re.Pattern[str] | None = None,
+    regex: Annotated[str | None, deprecated(REGEX_DEPRECATION_MSG)] = None,
     discriminator: str | Discriminator | None = None,
     repr: bool = True,
     primary_key: bool | UndefinedType = Undefined,
@@ -457,30 +464,29 @@ def Field(
     unique: bool | UndefinedType = Undefined,
     nullable: bool | UndefinedType = Undefined,
     index: bool | UndefinedType = Undefined,
-    sa_type: type[Any] | UndefinedType = Undefined,
+    sa_type: SaTypeOrInstance | UndefinedType = Undefined,
     sa_column: Column | UndefinedType = Undefined,
     sa_column_args: Sequence[Any] | UndefinedType = Undefined,
     sa_column_kwargs: Mapping[str, Any] | UndefinedType = Undefined,
     schema_extra: dict[str, Any] | None = None,
 ) -> Any:
-    current_schema_extra = schema_extra or {}
-
     if const is not None:
         raise RuntimeError(CONST_DEPRECATION_MSG)
     if unique_items is not None:
         raise RuntimeError(UNIQUE_ITEMS_DEPRECATION_MSG)
     if min_items is not None:
-        warnings.warn(MIN_ITEMS_DEPRECATION_MSG, DeprecationWarning, stacklevel=2)
+        warnings.warn(
+            MIN_ITEMS_DEPRECATION_MSG, SQLModelDeprecationWarning, stacklevel=2
+        )
         if min_length is None:
             min_length = min_items
     if max_items is not None:
-        warnings.warn(MAX_ITEMS_DEPRECATION_MSG, DeprecationWarning, stacklevel=2)
+        warnings.warn(
+            MAX_ITEMS_DEPRECATION_MSG, SQLModelDeprecationWarning, stacklevel=2
+        )
         if max_length is None:
             max_length = max_items
 
-    # Extract possible alias settings from schema_extra so we can control precedence
-    schema_validation_alias = current_schema_extra.pop("validation_alias", None)
-    schema_serialization_alias = current_schema_extra.pop("serialization_alias", None)
     field_info_kwargs = {
         "alias": alias,
         "title": title,
@@ -497,7 +503,6 @@ def Field(
         "min_length": min_length,
         "max_length": max_length,
         "allow_mutation": allow_mutation,
-        "regex": regex,
         "discriminator": discriminator,
         "repr": repr,
         "primary_key": primary_key,
@@ -510,16 +515,22 @@ def Field(
         "sa_column": sa_column,
         "sa_column_args": sa_column_args,
         "sa_column_kwargs": sa_column_kwargs,
-        **current_schema_extra,
+        **(schema_extra or {}),
     }
 
     # explicit params > schema_extra > alias propagation
     field_info_kwargs["validation_alias"] = (
-        validation_alias or schema_validation_alias or alias
+        validation_alias or field_info_kwargs.get("validation_alias") or alias
     )
     field_info_kwargs["serialization_alias"] = (
-        serialization_alias or schema_serialization_alias or alias
+        serialization_alias or field_info_kwargs.get("serialization_alias") or alias
     )
+    if pattern is not None:
+        field_info_kwargs["pattern"] = pattern
+    if regex is not None:
+        warnings.warn(REGEX_DEPRECATION_MSG, SQLModelDeprecationWarning, stacklevel=2)
+        if field_info_kwargs.get("pattern") is None:
+            field_info_kwargs["pattern"] = regex
 
     field_info = FieldInfo(
         default,
@@ -588,20 +599,20 @@ def Relationship(
     return relationship_info
 
 
-@__dataclass_transform__(kw_only_default=True, field_descriptors=(Field, FieldInfo))
+@dataclass_transform(kw_only_default=True, field_specifiers=(Field, FieldInfo))
 class SQLModelMetaclass(ModelMetaclass, DeclarativeMeta):
     __sqlmodel_relationships__: dict[str, RelationshipInfo]
     model_config: SQLModelConfig
     model_fields: ClassVar[dict[str, FieldInfo]]
 
     # Replicate SQLAlchemy
-    def __setattr__(cls, name: str, value: Any) -> None:  # ty: ignore[invalid-method-override]
+    def __setattr__(cls, name: str, value: Any) -> None:  # ty: ignore[lost-keyword-for-regular-parameter]
         if is_table_model_class(cls):
             DeclarativeMeta.__setattr__(cls, name, value)
         else:
             super().__setattr__(name, value)
 
-    def __delattr__(cls, name: str) -> None:  # ty: ignore[invalid-method-override]
+    def __delattr__(cls, name: str) -> None:  # ty: ignore[lost-keyword-for-regular-parameter]
         if is_table_model_class(cls):
             DeclarativeMeta.__delattr__(cls, name)
         else:
@@ -657,9 +668,10 @@ class SQLModelMetaclass(ModelMetaclass, DeclarativeMeta):
             **pydantic_annotations,
             **new_cls.__annotations__,
         }
+        new_cls_model_config = cast(SQLModelConfig, new_cls.model_config)
 
         def get_config(name: str) -> Any:
-            config_class_value = new_cls.model_config.get(name, Undefined)
+            config_class_value = new_cls_model_config.get(name, Undefined)
             if config_class_value is not Undefined:
                 return config_class_value
             kwarg_value = kwargs.get(name, Undefined)
@@ -670,7 +682,7 @@ class SQLModelMetaclass(ModelMetaclass, DeclarativeMeta):
         config_table = get_config("table")
         if config_table is True:
             # If it was passed by kwargs, ensure it's also set in config
-            new_cls.model_config["table"] = config_table
+            new_cls_model_config["table"] = config_table
             for k, v in get_model_fields(new_cls).items():
                 col = get_column_from_field(v)
                 setattr(new_cls, k, col)
@@ -679,16 +691,16 @@ class SQLModelMetaclass(ModelMetaclass, DeclarativeMeta):
             # This could be done by reading new_cls.model_config['table'] in FastAPI, but
             # that's very specific about SQLModel, so let's have another config that
             # other future tools based on Pydantic can use.
-            new_cls.model_config["read_from_attributes"] = True  # ty: ignore[invalid-key]
+            new_cls_model_config["read_from_attributes"] = True  # ty: ignore[invalid-typed-dict-key]
             # For compatibility with older versions
             # TODO: remove this in the future
-            new_cls.model_config["read_with_orm_mode"] = True  # ty: ignore[invalid-key]
+            new_cls_model_config["read_with_orm_mode"] = True  # ty: ignore[invalid-typed-dict-key]
 
         config_registry = get_config("registry")
         if config_registry is not Undefined:
             config_registry = cast(registry, config_registry)
             # If it was passed by kwargs, ensure it's also set in config
-            new_cls.model_config["registry"] = config_table
+            new_cls_model_config["registry"] = config_table
             setattr(new_cls, "_sa_registry", config_registry)  # noqa: B010
             setattr(new_cls, "metadata", config_registry.metadata)  # noqa: B010
             setattr(new_cls, "__abstract__", True)  # noqa: B010
@@ -719,7 +731,7 @@ class SQLModelMetaclass(ModelMetaclass, DeclarativeMeta):
                     # Plain forward references, for models not yet defined, are not
                     # handled well by SQLAlchemy without Mapped, so, wrap the
                     # annotations in Mapped here
-                    cls.__annotations__[rel_name] = Mapped[ann]
+                    cls.__annotations__[rel_name] = Mapped[ann]  # ty: ignore[invalid-type-form]
                 relationship_to = get_relationship_to(
                     name=rel_name, rel_info=rel_info, annotation=ann
                 )
@@ -775,7 +787,7 @@ def get_sqlalchemy_type(field: Any) -> Any:
             ipaddress.IPv6Address,
             ipaddress.IPv6Network,
             Path,
-            EmailStr,
+            cast(type, EmailStr),
         ),
     ):
         max_length = getattr(metadata, "max_length", None)
@@ -788,8 +800,12 @@ def get_sqlalchemy_type(field: Any) -> Any:
         return Boolean
     if issubclass(type_, int):
         return Integer
-    if issubclass(type_, datetime):
-        return DateTime
+    if issubclass(
+        type_, (datetime, cast(type, AwareDatetime), cast(type, NaiveDatetime))
+    ):
+        if issubclass(type_, cast(type, NaiveDatetime)):
+            return DateTime(timezone=False)
+        return UTCDateTime()
     if issubclass(type_, date):
         return Date
     if issubclass(type_, timedelta):
@@ -864,7 +880,7 @@ def get_column_from_field(field: Any) -> Column:
     )
     if sa_column_kwargs is not Undefined:
         kwargs.update(cast(dict[Any, Any], sa_column_kwargs))
-    return Column(sa_type, *args, **kwargs)
+    return Column(*args, type_=sa_type, **kwargs)
 
 
 default_registry = registry()
@@ -915,17 +931,53 @@ class SQLModel(BaseModel, metaclass=SQLModelMetaclass, registry=default_registry
             sqlmodel_init(self=__pydantic_self__, data=data)
 
     def __setattr__(self, name: str, value: Any) -> None:
-        if name in {"_sa_instance_state"}:
+        if name == "_sa_instance_state":
             self.__dict__[name] = value
             return
-        else:
-            # Set in SQLAlchemy, before Pydantic to trigger events and updates
-            if is_table_model_class(self.__class__) and is_instrumented(self, name):
-                set_attribute(self, name, value)
-            # Set in Pydantic model to trigger possible validation changes, only for
-            # non relationship values
-            if name not in self.__sqlmodel_relationships__:
+        cls = type(self)
+        if is_table_model_class(cls) and is_instrumented(self, name):
+            field = cls.model_fields.get(name)
+            if field is not None and (
+                cls.model_config.get("validate_assignment")
+                or cls.model_config.get("frozen")
+                or field.frozen
+            ):
+                self._set_validated_attribute(name, value)
+                return
+            set_attribute(self, name, value)
+        if name not in self.__sqlmodel_relationships__:
+            super().__setattr__(name, value)
+
+    def _set_validated_attribute(self, name: str, value: Any) -> None:
+        previous = self.__dict__.get(name, Undefined)
+        was_set = name in self.model_fields_set
+        state = inspect(self)
+        session = state.session
+        # A validator reading another expired field can refresh the entire row
+        # and overwrite the value being validated.
+        was_expired = name in state.expired_attributes
+        state.expired_attributes.discard(name)
+        try:
+            # A model validator can trigger a lazy load while the unvalidated
+            # value is already in __dict__. Don't flush it to the database.
+            with session.no_autoflush if session is not None else nullcontext():
                 super().__setattr__(name, value)
+                value = self.__dict__[name]
+        finally:
+            if was_expired:
+                state.expired_attributes.add(name)
+            # Restore the old value so SQLAlchemy records the correct history
+            # and only fires events for accepted values.
+            if previous is Undefined:
+                self.__dict__.pop(name, None)
+            else:
+                self.__dict__[name] = previous
+            if not was_set:
+                self.model_fields_set.discard(name)
+        set_attribute(self, name, value)
+        # SQLAlchemy listeners can replace the value. Keep the one Pydantic validated.
+        self.__dict__[name] = value
+        self.model_fields_set.add(name)
 
     def __repr_args__(self) -> Sequence[tuple[str | None, Any]]:
         # Don't show SQLAlchemy private attributes
@@ -940,7 +992,7 @@ class SQLModel(BaseModel, metaclass=SQLModelMetaclass, registry=default_registry
         return cls.__name__.lower()
 
     @classmethod
-    def model_validate(  # ty: ignore[invalid-method-override]
+    def model_validate(  # ty: ignore[incompatible-method-override]
         cls: type[_TSQLModel],
         obj: Any,
         *,
