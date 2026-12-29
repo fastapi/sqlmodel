@@ -98,6 +98,20 @@ def test_removed_field_parameters(value: bool) -> None:
         Field(unique_items=value)
 
 
+def test_exclude() -> None:
+    class Hero(SQLModel):
+        name: str
+        secret_name: str = Field(exclude=True)
+
+    hero = Hero(name="Deadpond", secret_name="Dive Wilson")
+    assert hero.model_dump() == {"name": "Deadpond"}
+
+
+def test_include_is_deprecated() -> None:
+    with pytest.warns(SQLModelDeprecationWarning, match="`include`.*`model_dump"):
+        Field(include=True)
+
+
 def test_min_items():
     with pytest.warns(
         SQLModelDeprecationWarning,

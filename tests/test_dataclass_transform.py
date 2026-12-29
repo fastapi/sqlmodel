@@ -20,6 +20,7 @@ def test_field_parameters() -> None:
     assert hero.tags is not other.tags
 
     if TYPE_CHECKING:
+        Field(exclude={"name"})  # ty: ignore[no-matching-overload]
         Hero(secretName="Dive Wilson")  # ty: ignore[missing-argument]
         Hero("Deadpond", "Dive Wilson")  # ty: ignore[too-many-positional-arguments, missing-argument]
         Hero(name=123, secretName="Dive Wilson")  # ty: ignore[invalid-argument-type]

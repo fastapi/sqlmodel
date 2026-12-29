@@ -5,7 +5,7 @@ import ipaddress
 import re
 import uuid
 import warnings
-from collections.abc import Callable, Mapping, Sequence, Set
+from collections.abc import Callable, Mapping, Sequence
 from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
@@ -100,6 +100,9 @@ CONST_ERROR_MSG = "`const` is no longer supported. Use `Literal` instead."
 UNIQUE_ITEMS_ERROR_MSG = (
     "`unique_items` is no longer supported. "
     "Use `set` to remove duplicates or a validator to reject them."
+)
+INCLUDE_DEPRECATION_MSG = (
+    "`include` is deprecated and has no effect. Use `model_dump(include=...)` instead."
 )
 MIN_ITEMS_DEPRECATION_MSG = (
     "`min_items` is deprecated and will be removed, use `min_length` instead"
@@ -264,8 +267,8 @@ def Field(
     serialization_alias: str | None = None,
     title: str | None = None,
     description: str | None = None,
-    exclude: Set[int | str] | Mapping[int | str, Any] | Any = None,
-    include: Set[int | str] | Mapping[int | str, Any] | Any = None,
+    exclude: bool | None = None,
+    include: Annotated[Any, deprecated(INCLUDE_DEPRECATION_MSG)] = None,
     const: Annotated[bool | None, deprecated(CONST_ERROR_MSG)] = None,
     gt: float | None = None,
     ge: float | None = None,
@@ -317,8 +320,8 @@ def Field(
     serialization_alias: str | None = None,
     title: str | None = None,
     description: str | None = None,
-    exclude: Set[int | str] | Mapping[int | str, Any] | Any = None,
-    include: Set[int | str] | Mapping[int | str, Any] | Any = None,
+    exclude: bool | None = None,
+    include: Annotated[Any, deprecated(INCLUDE_DEPRECATION_MSG)] = None,
     const: Annotated[bool | None, deprecated(CONST_ERROR_MSG)] = None,
     gt: float | None = None,
     ge: float | None = None,
@@ -379,8 +382,8 @@ def Field(
     serialization_alias: str | None = None,
     title: str | None = None,
     description: str | None = None,
-    exclude: Set[int | str] | Mapping[int | str, Any] | Any = None,
-    include: Set[int | str] | Mapping[int | str, Any] | Any = None,
+    exclude: bool | None = None,
+    include: Annotated[Any, deprecated(INCLUDE_DEPRECATION_MSG)] = None,
     const: Annotated[bool | None, deprecated(CONST_ERROR_MSG)] = None,
     gt: float | None = None,
     ge: float | None = None,
@@ -422,8 +425,8 @@ def Field(
     serialization_alias: str | None = None,
     title: str | None = None,
     description: str | None = None,
-    exclude: Set[int | str] | Mapping[int | str, Any] | Any = None,
-    include: Set[int | str] | Mapping[int | str, Any] | Any = None,
+    exclude: bool | None = None,
+    include: Annotated[Any, deprecated(INCLUDE_DEPRECATION_MSG)] = None,
     const: Annotated[bool | None, deprecated(CONST_ERROR_MSG)] = None,
     gt: float | None = None,
     ge: float | None = None,
@@ -467,6 +470,8 @@ def Field(
         raise SQLModelError(CONST_ERROR_MSG)
     if unique_items is not None:
         raise SQLModelError(UNIQUE_ITEMS_ERROR_MSG)
+    if include is not None:
+        warnings.warn(INCLUDE_DEPRECATION_MSG, SQLModelDeprecationWarning, stacklevel=2)
     if min_items is not None:
         warnings.warn(
             MIN_ITEMS_DEPRECATION_MSG, SQLModelDeprecationWarning, stacklevel=2
@@ -485,7 +490,6 @@ def Field(
         "title": title,
         "description": description,
         "exclude": exclude,
-        "include": include,
         "gt": gt,
         "ge": ge,
         "lt": lt,
