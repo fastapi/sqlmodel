@@ -2,6 +2,10 @@
 
 ## Latest Changes
 
+### Refactors
+
+* 🏷️ Fix typing for `exclude` parameter of `Field`, deprecate `include` parameter. PR [#1724](https://github.com/fastapi/sqlmodel/pull/1724) by [@YuriiMotov](https://github.com/YuriiMotov).
+
 ## 0.0.58 (2026-12-29)
 
 ### Features
