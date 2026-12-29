@@ -2,6 +2,10 @@
 
 ## Latest Changes
 
+### Fixes
+
+* 🐛 Fix initialization of frozen table models and frozen fields. PR [#2182](https://github.com/fastapi/sqlmodel/pull/2182) by [@tiangolo](https://github.com/tiangolo).
+
 ## 0.0.56 (2026-12-29)
 
 ### Breaking Changes
