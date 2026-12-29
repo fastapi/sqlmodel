@@ -77,7 +77,7 @@ from ._compat import (
     sqlmodel_init,
     sqlmodel_validate,
 )
-from .exceptions import SQLModelDeprecationWarning
+from .exceptions import SQLModelDeprecationWarning, SQLModelError
 from .sql.sqltypes import AutoString, UTCDateTime
 
 if TYPE_CHECKING:
@@ -96,9 +96,10 @@ IncEx: TypeAlias = (
 SaTypeOrInstance: TypeAlias = TypeEngine[Any] | type[TypeEngine[Any]]
 OnDeleteType = Literal["CASCADE", "SET NULL", "RESTRICT"]
 
-CONST_DEPRECATION_MSG = "`const` is deprecated and doesn't work, use `Literal` instead"
-UNIQUE_ITEMS_DEPRECATION_MSG = (
-    "`unique_items` is deprecated and doesn't work, use `set` type instead"
+CONST_ERROR_MSG = "`const` is no longer supported. Use `Literal` instead."
+UNIQUE_ITEMS_ERROR_MSG = (
+    "`unique_items` is no longer supported. "
+    "Use `set` to remove duplicates or a validator to reject them."
 )
 MIN_ITEMS_DEPRECATION_MSG = (
     "`min_items` is deprecated and will be removed, use `min_length` instead"
@@ -261,10 +262,7 @@ def Field(
     description: str | None = None,
     exclude: Set[int | str] | Mapping[int | str, Any] | Any = None,
     include: Set[int | str] | Mapping[int | str, Any] | Any = None,
-    const: Annotated[
-        bool | None,
-        deprecated(CONST_DEPRECATION_MSG),
-    ] = None,
+    const: Annotated[bool | None, deprecated(CONST_ERROR_MSG)] = None,
     gt: float | None = None,
     ge: float | None = None,
     lt: float | None = None,
@@ -280,10 +278,7 @@ def Field(
         int | None,
         deprecated(MAX_ITEMS_DEPRECATION_MSG),
     ] = None,
-    unique_items: Annotated[
-        bool | None,
-        deprecated(UNIQUE_ITEMS_DEPRECATION_MSG),
-    ] = None,
+    unique_items: Annotated[bool | None, deprecated(UNIQUE_ITEMS_ERROR_MSG)] = None,
     min_length: int | None = None,
     max_length: int | None = None,
     allow_mutation: bool = True,
@@ -317,10 +312,7 @@ def Field(
     description: str | None = None,
     exclude: Set[int | str] | Mapping[int | str, Any] | Any = None,
     include: Set[int | str] | Mapping[int | str, Any] | Any = None,
-    const: Annotated[
-        bool | None,
-        deprecated(CONST_DEPRECATION_MSG),
-    ] = None,
+    const: Annotated[bool | None, deprecated(CONST_ERROR_MSG)] = None,
     gt: float | None = None,
     ge: float | None = None,
     lt: float | None = None,
@@ -336,10 +328,7 @@ def Field(
         int | None,
         deprecated(MAX_ITEMS_DEPRECATION_MSG),
     ] = None,
-    unique_items: Annotated[
-        bool | None,
-        deprecated(UNIQUE_ITEMS_DEPRECATION_MSG),
-    ] = None,
+    unique_items: Annotated[bool | None, deprecated(UNIQUE_ITEMS_ERROR_MSG)] = None,
     min_length: int | None = None,
     max_length: int | None = None,
     allow_mutation: bool = True,
@@ -382,10 +371,7 @@ def Field(
     description: str | None = None,
     exclude: Set[int | str] | Mapping[int | str, Any] | Any = None,
     include: Set[int | str] | Mapping[int | str, Any] | Any = None,
-    const: Annotated[
-        bool | None,
-        deprecated(CONST_DEPRECATION_MSG),
-    ] = None,
+    const: Annotated[bool | None, deprecated(CONST_ERROR_MSG)] = None,
     gt: float | None = None,
     ge: float | None = None,
     lt: float | None = None,
@@ -401,10 +387,7 @@ def Field(
         int | None,
         deprecated(MAX_ITEMS_DEPRECATION_MSG),
     ] = None,
-    unique_items: Annotated[
-        bool | None,
-        deprecated(UNIQUE_ITEMS_DEPRECATION_MSG),
-    ] = None,
+    unique_items: Annotated[bool | None, deprecated(UNIQUE_ITEMS_ERROR_MSG)] = None,
     min_length: int | None = None,
     max_length: int | None = None,
     allow_mutation: bool = True,
@@ -428,10 +411,7 @@ def Field(
     description: str | None = None,
     exclude: Set[int | str] | Mapping[int | str, Any] | Any = None,
     include: Set[int | str] | Mapping[int | str, Any] | Any = None,
-    const: Annotated[
-        bool | None,
-        deprecated(CONST_DEPRECATION_MSG),
-    ] = None,
+    const: Annotated[bool | None, deprecated(CONST_ERROR_MSG)] = None,
     gt: float | None = None,
     ge: float | None = None,
     lt: float | None = None,
@@ -447,10 +427,7 @@ def Field(
         int | None,
         deprecated(MAX_ITEMS_DEPRECATION_MSG),
     ] = None,
-    unique_items: Annotated[
-        bool | None,
-        deprecated(UNIQUE_ITEMS_DEPRECATION_MSG),
-    ] = None,
+    unique_items: Annotated[bool | None, deprecated(UNIQUE_ITEMS_ERROR_MSG)] = None,
     min_length: int | None = None,
     max_length: int | None = None,
     allow_mutation: bool = True,
@@ -471,9 +448,9 @@ def Field(
     schema_extra: dict[str, Any] | None = None,
 ) -> Any:
     if const is not None:
-        raise RuntimeError(CONST_DEPRECATION_MSG)
+        raise SQLModelError(CONST_ERROR_MSG)
     if unique_items is not None:
-        raise RuntimeError(UNIQUE_ITEMS_DEPRECATION_MSG)
+        raise SQLModelError(UNIQUE_ITEMS_ERROR_MSG)
     if min_items is not None:
         warnings.warn(
             MIN_ITEMS_DEPRECATION_MSG, SQLModelDeprecationWarning, stacklevel=2

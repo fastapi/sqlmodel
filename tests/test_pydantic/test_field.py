@@ -5,7 +5,7 @@ from typing import Annotated, Any, Literal
 import pytest
 from pydantic import ValidationError
 from sqlmodel import Discriminator, Field, SQLModel, Tag
-from sqlmodel.exceptions import SQLModelDeprecationWarning
+from sqlmodel.exceptions import SQLModelDeprecationWarning, SQLModelError
 
 
 def test_decimal():
@@ -90,24 +90,12 @@ def test_repr():
     assert "foo=" not in repr(instance)
 
 
-def test_const_is_deprecated():
-    with pytest.raises(
-        RuntimeError,
-        match="`const` is deprecated and doesn't work, use `Literal` instead",
-    ):
-
-        class Model(SQLModel):
-            int_value: int = Field(default=10, const=True)
-
-
-def test_unique_items_is_deprecated():
-    with pytest.raises(
-        RuntimeError,
-        match="`unique_items` is deprecated and doesn't work, use `set` type instead",
-    ):
-
-        class Model(SQLModel):
-            values: list[int] = Field(unique_items=True)
+@pytest.mark.parametrize("value", [True, False])
+def test_removed_field_parameters(value: bool) -> None:
+    with pytest.raises(SQLModelError, match="`const`.*`Literal`"):
+        Field(const=value)
+    with pytest.raises(SQLModelError, match="`unique_items`.*`set`"):
+        Field(unique_items=value)
 
 
 def test_min_items():

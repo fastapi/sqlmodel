@@ -1,3 +1,7 @@
+class SQLModelError(RuntimeError):
+    """A generic, SQLModel-specific error."""
+
+
 class SQLModelDeprecationWarning(UserWarning):
     """
     A custom deprecation warning as DeprecationWarning is ignored
