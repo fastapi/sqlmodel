@@ -165,8 +165,9 @@ def test_sqlmodel_update_preserves_validated_assignment(
 
 
 @pytest.mark.parametrize("frozen_model", [False, True])
-def test_rejected_frozen_assignment(
-    database_engine: Engine, frozen_model: bool
+@pytest.mark.parametrize("use_model_validate", [False, True])
+def test_frozen_table_initialization_and_assignment(
+    database_engine: Engine, frozen_model: bool, use_model_validate: bool
 ) -> None:
     class Hero(SQLModel, table=True):
         model_config = SQLModelConfig(frozen=frozen_model)
@@ -176,7 +177,12 @@ def test_rejected_frozen_assignment(
 
     SQLModel.metadata.create_all(database_engine)
     with Session(database_engine) as session:
-        session.exec(insert(Hero).values(id=1, name="Deadpond"))
+        if use_model_validate:
+            session.add(Hero.model_validate({"id": 1, "name": "Deadpond"}))
+        else:
+            session.add(Hero(id=1, name="Deadpond"))
+        session.commit()
+
         hero = session.get(Hero, 1)
         assert hero
         with pytest.raises(ValidationError, match="frozen"):

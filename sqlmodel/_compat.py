@@ -216,6 +216,19 @@ def get_field_metadata(field: Any) -> Any:
     return FakeMetadata()
 
 
+def _set_initial_table_values(instance: "SQLModel", values: dict[str, Any]) -> None:
+    cls = type(instance)
+    fields = cls.model_fields
+    frozen = cls.model_config.get("frozen")
+    for name, value in values.items():
+        field = fields.get(name)
+        if field is not None and (frozen or field.frozen):
+            # Bypass Pydantic's frozen check but still call SQLAlchemy's descriptor.
+            object.__setattr__(instance, name, value)
+        else:
+            setattr(instance, name, value)
+
+
 def sqlmodel_table_construct(
     *,
     self_instance: _TSQLModel,
@@ -257,13 +270,7 @@ def sqlmodel_table_construct(
     # else:
     #     fields_values.update(values)
     # End SQLModel override
-    # SQLModel override
-    # Do not set __dict__, instead use setattr to trigger SQLAlchemy
-    # object.__setattr__(new_obj, "__dict__", fields_values)
-    # instrumentation
-    for key, value in {**old_dict, **fields_values}.items():
-        setattr(self_instance, key, value)
-    # End SQLModel override
+    _set_initial_table_values(self_instance, {**old_dict, **fields_values})
     object.__setattr__(self_instance, "__pydantic_fields_set__", _fields_set)
     if not cls.__pydantic_root_model__:
         object.__setattr__(self_instance, "__pydantic_extra__", _extra)
@@ -322,10 +329,7 @@ def sqlmodel_validate(
         # If not table, normal Pydantic code, set __dict__
         new_obj.__dict__ = {**old_dict, **new_obj.__dict__}
     else:
-        # Do not set __dict__, instead use setattr to trigger SQLAlchemy
-        # instrumentation
-        for key, value in {**old_dict, **new_obj.__dict__}.items():
-            setattr(new_obj, key, value)
+        _set_initial_table_values(new_obj, {**old_dict, **new_obj.__dict__})
     # Restore fields set
     object.__setattr__(new_obj, "__pydantic_fields_set__", fields_set)
     # Get and set any relationship objects
