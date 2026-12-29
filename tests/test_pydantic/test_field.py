@@ -132,6 +132,27 @@ def test_max_items():
     assert exc_info.value.errors()[0]["type"] == "too_long"
 
 
+def test_allow_mutation() -> None:
+    with pytest.warns(SQLModelDeprecationWarning, match="`allow_mutation`.*`frozen`"):
+
+        class Hero(SQLModel):
+            name: str = Field(allow_mutation=False)
+
+    hero = Hero(name="Deadpond")
+    with pytest.raises(ValidationError, match="frozen_field"):
+        hero.name = "Rusty-Man"
+
+
+def test_frozen_precedence() -> None:
+    options = {"frozen": False}
+    with pytest.warns(SQLModelDeprecationWarning):
+        assert Field(frozen=False, allow_mutation=False).frozen is False
+        assert Field(allow_mutation=False, schema_extra=options).frozen is False
+    with pytest.warns(SQLModelDeprecationWarning):
+        assert Field(frozen=True, allow_mutation=True).frozen is True
+    assert Field(frozen=True, schema_extra=options).frozen is True
+
+
 def test_pattern() -> None:
     pattern = r"^[0-9]{5}$"
 

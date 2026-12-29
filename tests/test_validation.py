@@ -173,7 +173,7 @@ def test_frozen_table_initialization_and_assignment(
         model_config = SQLModelConfig(frozen=frozen_model)
 
         id: int = Field(primary_key=True)
-        name: str = Field(schema_extra={"frozen": not frozen_model})
+        name: str = Field(frozen=not frozen_model)
 
     SQLModel.metadata.create_all(database_engine)
     with Session(database_engine) as session:
