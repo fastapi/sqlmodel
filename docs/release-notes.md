@@ -2,6 +2,8 @@
 
 ## Latest Changes
 
+## 0.0.56 (2026-12-29)
+
 ### Breaking Changes
 
 * 💥 Reject `const` and `unique_items` in `Field()`. PR [#1732](https://github.com/fastapi/sqlmodel/pull/1732) by [@YuriiMotov](https://github.com/YuriiMotov).
