@@ -107,6 +107,10 @@ MIN_ITEMS_DEPRECATION_MSG = (
 MAX_ITEMS_DEPRECATION_MSG = (
     "`max_items` is deprecated and will be removed, use `max_length` instead"
 )
+ALLOW_MUTATION_DEPRECATION_MSG = (
+    "`allow_mutation` is deprecated and will be removed. "
+    "Use `frozen` with the opposite value instead."
+)
 REGEX_DEPRECATION_MSG = (
     "`regex` is deprecated and will be removed. Use `pattern` instead."
 )
@@ -281,7 +285,10 @@ def Field(
     unique_items: Annotated[bool | None, deprecated(UNIQUE_ITEMS_ERROR_MSG)] = None,
     min_length: int | None = None,
     max_length: int | None = None,
-    allow_mutation: bool = True,
+    frozen: bool | None = None,
+    allow_mutation: Annotated[
+        bool | None, deprecated(ALLOW_MUTATION_DEPRECATION_MSG)
+    ] = None,
     pattern: str | re.Pattern[str] | None = None,
     regex: Annotated[str | None, deprecated(REGEX_DEPRECATION_MSG)] = None,
     discriminator: str | Discriminator | None = None,
@@ -331,7 +338,10 @@ def Field(
     unique_items: Annotated[bool | None, deprecated(UNIQUE_ITEMS_ERROR_MSG)] = None,
     min_length: int | None = None,
     max_length: int | None = None,
-    allow_mutation: bool = True,
+    frozen: bool | None = None,
+    allow_mutation: Annotated[
+        bool | None, deprecated(ALLOW_MUTATION_DEPRECATION_MSG)
+    ] = None,
     pattern: str | re.Pattern[str] | None = None,
     regex: Annotated[str | None, deprecated(REGEX_DEPRECATION_MSG)] = None,
     discriminator: str | Discriminator | None = None,
@@ -390,7 +400,10 @@ def Field(
     unique_items: Annotated[bool | None, deprecated(UNIQUE_ITEMS_ERROR_MSG)] = None,
     min_length: int | None = None,
     max_length: int | None = None,
-    allow_mutation: bool = True,
+    frozen: bool | None = None,
+    allow_mutation: Annotated[
+        bool | None, deprecated(ALLOW_MUTATION_DEPRECATION_MSG)
+    ] = None,
     pattern: str | re.Pattern[str] | None = None,
     regex: Annotated[str | None, deprecated(REGEX_DEPRECATION_MSG)] = None,
     discriminator: str | Discriminator | None = None,
@@ -430,7 +443,10 @@ def Field(
     unique_items: Annotated[bool | None, deprecated(UNIQUE_ITEMS_ERROR_MSG)] = None,
     min_length: int | None = None,
     max_length: int | None = None,
-    allow_mutation: bool = True,
+    frozen: bool | None = None,
+    allow_mutation: Annotated[
+        bool | None, deprecated(ALLOW_MUTATION_DEPRECATION_MSG)
+    ] = None,
     pattern: str | re.Pattern[str] | None = None,
     regex: Annotated[str | None, deprecated(REGEX_DEPRECATION_MSG)] = None,
     discriminator: str | Discriminator | None = None,
@@ -479,7 +495,6 @@ def Field(
         "decimal_places": decimal_places,
         "min_length": min_length,
         "max_length": max_length,
-        "allow_mutation": allow_mutation,
         "discriminator": discriminator,
         "repr": repr,
         "primary_key": primary_key,
@@ -502,6 +517,14 @@ def Field(
     field_info_kwargs["serialization_alias"] = (
         serialization_alias or field_info_kwargs.get("serialization_alias") or alias
     )
+    if frozen is not None:
+        field_info_kwargs["frozen"] = frozen
+    if allow_mutation is not None:
+        warnings.warn(
+            ALLOW_MUTATION_DEPRECATION_MSG, SQLModelDeprecationWarning, stacklevel=2
+        )
+        if allow_mutation is False and field_info_kwargs.get("frozen") is None:
+            field_info_kwargs["frozen"] = True
     if pattern is not None:
         field_info_kwargs["pattern"] = pattern
     if regex is not None:
