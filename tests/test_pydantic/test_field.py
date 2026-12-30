@@ -1,9 +1,11 @@
+import re
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Any, Literal
 
 import pytest
-from pydantic import ConfigDict, ValidationError
-from sqlmodel import Field, SQLModel
+from pydantic import ValidationError
+from sqlmodel import Discriminator, Field, SQLModel, Tag
+from sqlmodel.exceptions import SQLModelDeprecationWarning, SQLModelError
 
 
 def test_decimal():
@@ -47,6 +49,38 @@ def test_discriminator():
         Model(pet={"pet_type": "dog"}, n=1)  # type: ignore[arg-type]
 
 
+def test_discriminator_callable():
+    # Example adapted from
+    # [Pydantic docs](https://docs.pydantic.dev/latest/concepts/unions/#discriminated-unions-with-callable-discriminator):
+
+    class Pie(SQLModel):
+        pass
+
+    class ApplePie(Pie):
+        fruit: Literal["apple"] = "apple"
+
+    class PumpkinPie(Pie):
+        filling: Literal["pumpkin"] = "pumpkin"
+
+    def get_discriminator_value(v: Any) -> str:
+        if isinstance(v, dict):
+            return v.get("fruit", v.get("filling"))
+        return getattr(v, "fruit", getattr(v, "filling", None))
+
+    class ThanksgivingDinner(SQLModel):
+        dessert: (
+            Annotated[ApplePie, Tag("apple")] | Annotated[PumpkinPie, Tag("pumpkin")]
+        ) = Field(
+            discriminator=Discriminator(get_discriminator_value),
+        )
+
+    apple_pie = ThanksgivingDinner.model_validate({"dessert": {"fruit": "apple"}})
+    assert isinstance(apple_pie.dessert, ApplePie)
+
+    pumpkin_pie = ThanksgivingDinner.model_validate({"dessert": {"filling": "pumpkin"}})
+    assert isinstance(pumpkin_pie.dessert, PumpkinPie)
+
+
 def test_repr():
     class Model(SQLModel):
         id: int | None = Field(primary_key=True)
@@ -56,55 +90,120 @@ def test_repr():
     assert "foo=" not in repr(instance)
 
 
-def test_alias_priority_1():
-    def to_camel(string: str) -> str:
-        return "".join(word.capitalize() for word in string.split("_"))
-
-    class Model(SQLModel):
-        model_config = ConfigDict(alias_generator=to_camel)
-
-        field: str = Field(alias="field_alias", alias_priority=1)
-
-    m = Model.model_validate({"Field": "value1"})
-    assert m.field == "value1"
-
-    with pytest.raises(ValidationError):
-        Model.model_validate({"field_alias": "value1"})
+@pytest.mark.parametrize("value", [True, False])
+def test_removed_field_parameters(value: bool) -> None:
+    with pytest.raises(SQLModelError, match="`const`.*`Literal`"):
+        Field(const=value)
+    with pytest.raises(SQLModelError, match="`unique_items`.*`set`"):
+        Field(unique_items=value)
 
 
-@pytest.mark.parametrize("alias_priority", [None, 2])
-def test_alias_priority_2(alias_priority: int | None):
-    def to_camel(string: str) -> str:
-        return "".join(word.capitalize() for word in string.split("_"))
+def test_exclude() -> None:
+    class Hero(SQLModel):
+        name: str
+        secret_name: str = Field(exclude=True)
 
-    class Model(SQLModel):
-        model_config = ConfigDict(alias_generator=to_camel)
-
-        field: str = Field(alias="field_alias", alias_priority=alias_priority)
-
-    m = Model.model_validate({"field_alias": "value1"})
-    assert m.field == "value1"
-
-    with pytest.raises(ValidationError):
-        Model.model_validate({"Field": "value1"})
+    hero = Hero(name="Deadpond", secret_name="Dive Wilson")
+    assert hero.model_dump() == {"name": "Deadpond"}
 
 
-def test_alias_priority_via_schema_extra():  # Current workaround. Remove after some time
-    def to_camel(string: str) -> str:
-        return "".join(word.capitalize() for word in string.split("_"))
+def test_include_is_deprecated() -> None:
+    with pytest.warns(SQLModelDeprecationWarning, match="`include`.*`model_dump"):
+        Field(include=True)
 
+
+def test_min_items():
     with pytest.warns(
-        DeprecationWarning,
-        match="Pass `alias_priority` parameter directly to Field instead of passing it via `schema_extra`",
+        SQLModelDeprecationWarning,
+        match="`min_items` is deprecated and will be removed, use `min_length` instead",
     ):
 
         class Model(SQLModel):
-            model_config = ConfigDict(alias_generator=to_camel)
+            items: list[int] = Field(min_items=2)
 
-            field: str = Field(alias="field_alias", schema_extra={"alias_priority": 2})
+    Model(items=[1, 2])
 
-    m = Model.model_validate({"field_alias": "value1"})
-    assert m.field == "value1"
+    with pytest.raises(ValidationError) as exc_info:
+        Model(items=[1])
+    assert len(exc_info.value.errors()) == 1
+    assert exc_info.value.errors()[0]["type"] == "too_short"
 
+
+def test_max_items():
+    with pytest.warns(
+        SQLModelDeprecationWarning,
+        match="`max_items` is deprecated and will be removed, use `max_length` instead",
+    ):
+
+        class Model(SQLModel):
+            items: list[int] = Field(max_items=2)
+
+    Model(items=[1, 2])
+
+    with pytest.raises(ValidationError) as exc_info:
+        Model(items=[1, 2, 3])
+    assert len(exc_info.value.errors()) == 1
+    assert exc_info.value.errors()[0]["type"] == "too_long"
+
+
+def test_allow_mutation() -> None:
+    with pytest.warns(SQLModelDeprecationWarning, match="`allow_mutation`.*`frozen`"):
+
+        class Hero(SQLModel):
+            name: str = Field(allow_mutation=False)
+
+    hero = Hero(name="Deadpond")
+    with pytest.raises(ValidationError, match="frozen_field"):
+        hero.name = "Rusty-Man"
+
+
+def test_frozen_precedence() -> None:
+    options = {"frozen": False}
+    with pytest.warns(SQLModelDeprecationWarning):
+        assert Field(frozen=False, allow_mutation=False).frozen is False
+        assert Field(allow_mutation=False, schema_extra=options).frozen is False
+    with pytest.warns(SQLModelDeprecationWarning):
+        assert Field(frozen=True, allow_mutation=True).frozen is True
+    assert Field(frozen=True, schema_extra=options).frozen is True
+
+
+def test_pattern() -> None:
+    pattern = r"^[0-9]{5}$"
+
+    class Address(SQLModel):
+        zip_code: str = Field(pattern=pattern)
+
+    Address(zip_code="12345")
     with pytest.raises(ValidationError):
-        Model.model_validate({"Field": "value1"})
+        Address(zip_code="abc")
+    assert Address.model_json_schema()["properties"]["zip_code"]["pattern"] == pattern
+
+
+def test_regex() -> None:
+    with pytest.warns(
+        SQLModelDeprecationWarning,
+        match=r"`regex` is deprecated and will be removed\. Use `pattern` instead\.$",
+    ):
+
+        class Address(SQLModel):
+            zip_code: str = Field(regex=r"^[0-9]{5}$")
+
+    Address(zip_code="12345")
+    with pytest.raises(ValidationError):
+        Address(zip_code="abc")
+
+
+def test_pattern_precedence() -> None:
+    options = {"pattern": "^A"}
+    override = re.compile("^C", re.IGNORECASE)
+    with pytest.warns(SQLModelDeprecationWarning):
+
+        class Model(SQLModel):
+            shared: str = Field(schema_extra=options)
+            legacy: str = Field(regex="^B", schema_extra=options)
+            explicit: str = Field(pattern=override, schema_extra=options)
+
+    Model(shared="A", legacy="A", explicit="c")
+    with pytest.raises(ValidationError) as exc_info:
+        Model(shared="B", legacy="B", explicit="A")
+    assert exc_info.value.error_count() == 3
