@@ -2,6 +2,8 @@
 
 ## Latest Changes
 
+## 0.0.67 (2026-12-30)
+
 ### Features
 
 * ✨ Add `exclude_if` to `Field()` and require Pydantic 2.12.4 or newer. PR [#2196](https://github.com/fastapi/sqlmodel/pull/2196) by [@tiangolo](https://github.com/tiangolo).
