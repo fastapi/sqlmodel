@@ -272,6 +272,7 @@ def Field(
     *,
     default_factory: NoArgAnyCallable | None = None,
     alias: str | None = None,
+    alias_priority: int | None = None,
     validation_alias: str | AliasPath | AliasChoices | None = None,
     serialization_alias: str | None = None,
     title: str | None = None,
@@ -325,6 +326,7 @@ def Field(
     *,
     default_factory: NoArgAnyCallable | None = None,
     alias: str | None = None,
+    alias_priority: int | None = None,
     validation_alias: str | AliasPath | AliasChoices | None = None,
     serialization_alias: str | None = None,
     title: str | None = None,
@@ -387,6 +389,7 @@ def Field(
     *,
     default_factory: NoArgAnyCallable | None = None,
     alias: str | None = None,
+    alias_priority: int | None = None,
     validation_alias: str | AliasPath | AliasChoices | None = None,
     serialization_alias: str | None = None,
     title: str | None = None,
@@ -430,6 +433,7 @@ def Field(
     *,
     default_factory: NoArgAnyCallable | None = None,
     alias: str | None = None,
+    alias_priority: int | None = None,
     validation_alias: str | AliasPath | AliasChoices | None = None,
     serialization_alias: str | None = None,
     title: str | None = None,
@@ -524,6 +528,8 @@ def Field(
     }
 
     # explicit params > schema_extra > alias propagation
+    if alias_priority is not None:
+        field_info_kwargs["alias_priority"] = alias_priority
     field_info_kwargs["validation_alias"] = (
         validation_alias or field_info_kwargs.get("validation_alias") or alias
     )

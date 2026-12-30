@@ -170,12 +170,22 @@ def test_alias_generator_works_sqlmodel_v2():
     assert "gen_f" in data and data["gen_f"] == "ok"
 
 
-def test_alias_generator_with_explicit_alias_prefers_field_alias_sqlmodel_v2():
+@pytest.mark.parametrize(
+    ("priority", "expected_alias"), [(None, "custom"), (1, "gen_f"), (2, "custom")]
+)
+def test_alias_priority(priority: int | None, expected_alias: str) -> None:
     class M(SQLModel):
         model_config = {"alias_generator": lambda s: "gen_" + s}
-        f: str = Field(alias="custom")
+        f: str = Field(alias="custom", alias_priority=priority)
 
-    m = M.model_validate({"custom": "ok"})
+    data = {expected_alias: "ok"}
+    m = M.model_validate(data)
     assert m.f == "ok"
-    data = m.model_dump(by_alias=True)
-    assert "custom" in data and "gen_f" not in data
+    assert m.model_dump(by_alias=True) == data
+
+
+def test_alias_priority_precedence() -> None:
+    options = {"alias_priority": 1}
+    field = Field(alias="custom", alias_priority=2, schema_extra=options)
+    assert field.alias_priority == 2
+    assert Field(alias="custom", schema_extra=options).alias_priority == 1
