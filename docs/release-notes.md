@@ -2,6 +2,10 @@
 
 ## Latest Changes
 
+### Features
+
+* ✨ Add `json_schema_extra` and deprecate `schema_extra`. PR [#1035](https://github.com/fastapi/sqlmodel/pull/1035) by [@KimigaiiWuyi](https://github.com/KimigaiiWuyi).
+
 ## 0.0.65 (2026-12-30)
 
 ### Features
