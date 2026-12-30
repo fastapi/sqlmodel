@@ -1,10 +1,12 @@
+import re
+from datetime import date
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 
 import pytest
 from pydantic import ValidationError
-from sqlmodel import Discriminator, Field, Session, SQLModel, Tag, create_engine
-from sqlmodel._compat import PYDANTIC_MINOR_VERSION
+from sqlmodel import Discriminator, Field, SQLModel, Tag
+from sqlmodel.exceptions import SQLModelDeprecationWarning, SQLModelError
 
 
 def test_decimal():
@@ -89,214 +91,70 @@ def test_repr():
     assert "foo=" not in repr(instance)
 
 
-def test_strict_true():
-    class Model(SQLModel):
-        id: int | None = Field(default=None, primary_key=True)
-        val: int
-        val_strict: int = Field(strict=True)
+def test_strict() -> None:
+    class Hero(SQLModel):
+        age: int = Field(strict=True)
+        born: date
 
-    class ModelDB(Model, table=True):
-        pass
-
-    Model(val=123, val_strict=456)
-    Model(val="123", val_strict=456)
-
-    with pytest.raises(ValidationError):
-        Model(val=123, val_strict="456")
-
-    engine = create_engine("sqlite://", echo=True)
-
-    SQLModel.metadata.create_all(engine)
-
-    model = ModelDB(val=123, val_strict=456)
-    with Session(engine) as session:
-        session.add(model)
-        session.commit()
-        session.refresh(model)
-
-    assert model.val == 123
-    assert model.val_strict == 456
+    hero = Hero.model_validate({"age": 42, "born": "1984-05-01"})
+    assert hero.born == date(1984, 5, 1)
+    with pytest.raises(ValidationError, match="int_type"):
+        Hero.model_validate({"age": "42", "born": "1984-05-01"})
 
 
-def test_strict_table_model():
-    class Model(SQLModel, table=True):
-        id: int | None = Field(default=None, primary_key=True)
-        val_strict: int = Field(strict=True)
+def test_field_schema_metadata() -> None:
+    class Hero(SQLModel):
+        name: str = Field(
+            field_title_generator=lambda name, _: name.upper(),
+            examples=["Deadpond"],
+            deprecated="Use hero_name instead",
+        )
 
-    engine = create_engine("sqlite://", echo=True)
-
-    SQLModel.metadata.create_all(engine)
-
-    model = Model(val_strict=456)
-    with Session(engine) as session:
-        session.add(model)
-        session.commit()
-        session.refresh(model)
-
-    assert model.val_strict == 456
+    schema = Hero.model_json_schema()["properties"]["name"]
+    assert schema["title"] == "NAME"
+    assert schema["examples"] == ["Deadpond"]
+    assert schema["deprecated"] is True
 
 
-@pytest.mark.parametrize("strict", [None, False])
-def test_strict_false(strict: int | None):
-    class Model(SQLModel):
-        val: int = Field(strict=strict)
-
-    Model(val=123)
-    Model(val="123")
-
-
-def test_strict_via_schema_extra():  # Current workaround. Remove after some time
-    with pytest.warns(
-        DeprecationWarning,
-        match="Pass `strict` parameter directly to Field instead of passing it via `schema_extra`",
-    ):
-
-        class Model(SQLModel):
-            val: int
-            val_strict: int = Field(schema_extra={"strict": True})
-
-    Model(val=123, val_strict=456)
-    Model(val="123", val_strict=456)
-
-    with pytest.raises(ValidationError):
-        Model(val=123, val_strict="456")
-
-
-def test_examples():
-    class Model(SQLModel):
-        name: str = Field(examples=["Alice", "Bob"])
-
-    model_schema = Model.model_json_schema()
-    assert model_schema["properties"]["name"]["examples"] == ["Alice", "Bob"]
-
-
-def test_examples_via_schema_extra():  # Current workaround. Remove after some time
-    with pytest.warns(
-        DeprecationWarning,
-        match="Pass `examples` parameter directly to Field instead of passing it via `schema_extra`",
-    ):
-
-        class Model(SQLModel):
-            name: str = Field(schema_extra={"examples": ["Alice", "Bob"]})
-
-    model_schema = Model.model_json_schema()
-    assert model_schema["properties"]["name"]["examples"] == ["Alice", "Bob"]
-
-
-def test_deprecated():
-    class Model(SQLModel):
-        old_field: str = Field(deprecated=True)
-        another_old_field: str = Field(deprecated="This field is deprecated")
-
-    model_schema = Model.model_json_schema()
-    assert model_schema["properties"]["old_field"]["deprecated"] is True
-    assert model_schema["properties"]["another_old_field"]["deprecated"] is True
-
-
-def test_deprecated_via_schema_extra():  # Current workaround. Remove after some time
-    with pytest.warns(
-        DeprecationWarning,
-        match="Pass `deprecated` parameter directly to Field instead of passing it via `schema_extra`",
-    ):
-
-        class Model(SQLModel):
-            old_field: str = Field(schema_extra={"deprecated": True})
-            another_old_field: str = Field(
-                schema_extra={"deprecated": "This field is deprecated"}
-            )
-
-    model_schema = Model.model_json_schema()
-    assert model_schema["properties"]["old_field"]["deprecated"] is True
-    assert model_schema["properties"]["another_old_field"]["deprecated"] is True
-
-
-@pytest.mark.skipif(
-    PYDANTIC_MINOR_VERSION < (2, 12),
-    reason="exclude_if requires Pydantic 2.12+",
-)
-def test_exclude_if():
-    def is_empty_string(value: Any) -> bool:
-        return value == ""
+def test_field_options_precedence() -> None:
+    options = {"strict": True, "examples": [1]}
 
     class Model(SQLModel):
-        name: str = Field(exclude_if=is_empty_string)
-        age: int
+        current: int = Field(strict=False, examples=[], schema_extra=options)
+        legacy: int = Field(schema_extra=options)
 
-    model1 = Model(name="Alice", age=30)
-    model2 = Model(name="", age=25)
-
-    dict1 = model1.model_dump()
-    dict2 = model2.model_dump()
-
-    assert "name" in dict1
-    assert dict1["name"] == "Alice"
-
-    assert "name" not in dict2
+    assert Model.model_validate({"current": "1", "legacy": 2}).current == 1
+    with pytest.raises(ValidationError, match="int_type"):
+        Model.model_validate({"current": 1, "legacy": "2"})
+    assert Model.model_fields["current"].examples == []
+    assert Model.model_fields["legacy"].examples == [1]
 
 
-@pytest.mark.skipif(
-    PYDANTIC_MINOR_VERSION < (2, 12),
-    reason="exclude_if requires Pydantic 2.12+",
-)
-def test_exclude_if_via_schema_extra():
-    def is_empty_string(value: Any) -> bool:
-        return value == ""
-
-    with pytest.warns(
-        DeprecationWarning,
-        match="Pass `exclude_if` parameter directly to Field instead of passing it via `schema_extra`",
-    ):
-
-        class Model(SQLModel):
-            name: str = Field(schema_extra={"exclude_if": is_empty_string})
-            age: int
-
-    model1 = Model(name="Alice", age=30)
-    model2 = Model(name="", age=25)
-
-    dict1 = model1.model_dump()
-    dict2 = model2.model_dump()
-
-    assert "name" in dict1
-    assert dict1["name"] == "Alice"
-
-    assert "name" not in dict2
+@pytest.mark.parametrize("value", [True, False])
+def test_removed_field_parameters(value: bool) -> None:
+    with pytest.raises(SQLModelError, match="`const`.*`Literal`"):
+        Field(const=value)
+    with pytest.raises(SQLModelError, match="`unique_items`.*`set`"):
+        Field(unique_items=value)
 
 
-def test_field_title_generator():
-    def upper(value: str, _: Any) -> str:
-        return value.upper()
+def test_exclude() -> None:
+    class Hero(SQLModel):
+        name: str
+        secret_name: str = Field(exclude=True)
 
-    class Model(SQLModel):
-        name: str = Field(field_title_generator=upper)
-        age: int
-
-    model_schema = Model.model_json_schema()
-    assert model_schema["properties"]["name"]["title"] == "NAME"
-    assert model_schema["properties"]["age"]["title"] == "Age"
+    hero = Hero(name="Deadpond", secret_name="Dive Wilson")
+    assert hero.model_dump() == {"name": "Deadpond"}
 
 
-def test_field_title_generator_via_schema_extra():
-    def upper(value: str, _: Any) -> str:
-        return value.upper()
-
-    with pytest.warns(
-        DeprecationWarning,
-        match="Pass `field_title_generator` parameter directly to Field instead of passing it via `schema_extra`",
-    ):
-
-        class Model(SQLModel):
-            name: str = Field(schema_extra={"field_title_generator": upper})
-            age: int
-
-    model_schema = Model.model_json_schema()
-    assert model_schema["properties"]["name"]["title"] == "NAME"
-    assert model_schema["properties"]["age"]["title"] == "Age"
+def test_include_is_deprecated() -> None:
+    with pytest.warns(SQLModelDeprecationWarning, match="`include`.*`model_dump"):
+        Field(include=True)
 
 
 def test_min_items():
     with pytest.warns(
-        DeprecationWarning,
+        SQLModelDeprecationWarning,
         match="`min_items` is deprecated and will be removed, use `min_length` instead",
     ):
 
@@ -313,7 +171,7 @@ def test_min_items():
 
 def test_max_items():
     with pytest.warns(
-        DeprecationWarning,
+        SQLModelDeprecationWarning,
         match="`max_items` is deprecated and will be removed, use `max_length` instead",
     ):
 
@@ -326,3 +184,66 @@ def test_max_items():
         Model(items=[1, 2, 3])
     assert len(exc_info.value.errors()) == 1
     assert exc_info.value.errors()[0]["type"] == "too_long"
+
+
+def test_allow_mutation() -> None:
+    with pytest.warns(SQLModelDeprecationWarning, match="`allow_mutation`.*`frozen`"):
+
+        class Hero(SQLModel):
+            name: str = Field(allow_mutation=False)
+
+    hero = Hero(name="Deadpond")
+    with pytest.raises(ValidationError, match="frozen_field"):
+        hero.name = "Rusty-Man"
+
+
+def test_frozen_precedence() -> None:
+    options = {"frozen": False}
+    with pytest.warns(SQLModelDeprecationWarning):
+        assert Field(frozen=False, allow_mutation=False).frozen is False
+        assert Field(allow_mutation=False, schema_extra=options).frozen is False
+    with pytest.warns(SQLModelDeprecationWarning):
+        assert Field(frozen=True, allow_mutation=True).frozen is True
+    assert Field(frozen=True, schema_extra=options).frozen is True
+
+
+def test_pattern() -> None:
+    pattern = r"^[0-9]{5}$"
+
+    class Address(SQLModel):
+        zip_code: str = Field(pattern=pattern)
+
+    Address(zip_code="12345")
+    with pytest.raises(ValidationError):
+        Address(zip_code="abc")
+    assert Address.model_json_schema()["properties"]["zip_code"]["pattern"] == pattern
+
+
+def test_regex() -> None:
+    with pytest.warns(
+        SQLModelDeprecationWarning,
+        match=r"`regex` is deprecated and will be removed\. Use `pattern` instead\.$",
+    ):
+
+        class Address(SQLModel):
+            zip_code: str = Field(regex=r"^[0-9]{5}$")
+
+    Address(zip_code="12345")
+    with pytest.raises(ValidationError):
+        Address(zip_code="abc")
+
+
+def test_pattern_precedence() -> None:
+    options = {"pattern": "^A"}
+    override = re.compile("^C", re.IGNORECASE)
+    with pytest.warns(SQLModelDeprecationWarning):
+
+        class Model(SQLModel):
+            shared: str = Field(schema_extra=options)
+            legacy: str = Field(regex="^B", schema_extra=options)
+            explicit: str = Field(pattern=override, schema_extra=options)
+
+    Model(shared="A", legacy="A", explicit="c")
+    with pytest.raises(ValidationError) as exc_info:
+        Model(shared="B", legacy="B", explicit="A")
+    assert exc_info.value.error_count() == 3

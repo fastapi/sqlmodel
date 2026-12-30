@@ -1,5 +1,7 @@
+from datetime import date
 from typing import TYPE_CHECKING
 
+from pydantic import AliasChoices, AliasPath
 from sqlmodel import Field, SQLModel
 
 
@@ -20,6 +22,11 @@ def test_field_parameters() -> None:
     assert hero.tags is not other.tags
 
     if TYPE_CHECKING:
+        Field(validation_alias=AliasChoices("secret_name", "secretName"))
+        Field(validation_alias=AliasPath("hero", "name"))
+        Field(ge=date.min, lt=date.max)
+        Field(gt=date.min, le=date.max)
+        Field(exclude={"name"})  # ty: ignore[no-matching-overload]
         Hero(secretName="Dive Wilson")  # ty: ignore[missing-argument]
         Hero("Deadpond", "Dive Wilson")  # ty: ignore[too-many-positional-arguments, missing-argument]
         Hero(name=123, secretName="Dive Wilson")  # ty: ignore[invalid-argument-type]

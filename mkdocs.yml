@@ -3,7 +3,7 @@ site_name: SQLModel
 site_description: SQLModel, SQL databases in Python, designed for simplicity, compatibility, and robustness.
 site_url: https://sqlmodel.tiangolo.com/
 theme:
-  variant: classic
+  variant: modern
   name: material
   custom_dir: docs/overrides
   palette:
@@ -50,7 +50,7 @@ theme:
 
   icon:
     repo: octicons/mark-github-24
-  logo: img/icon-white.svg
+  logo: img/icon.svg
   favicon: img/favicon.png
   language: en
 repo_name: fastapi/sqlmodel
@@ -66,6 +66,7 @@ nav:
     - install.md
     - "":
       - tutorial/index.md
+      - ai-development.md
       - tutorial/create-db-and-table-with-db-browser.md
       - tutorial/create-db-and-table.md
       - tutorial/insert.md
@@ -129,7 +130,12 @@ nav:
     - management.md
   - release-notes.md
 
+watch:
+  - scripts/agent_banner.py
+  - includes/agent-banner.md
+
 markdown_extensions:
+  scripts.agent_banner:
   # Material for MkDocs
   material.extensions.preview:
     targets:
