@@ -12,15 +12,14 @@ from typing import (
     TypeAlias,
     TypeVar,
     Union,
+    cast,
     get_args,
     get_origin,
 )
 
-from annotated_types import MaxLen
 from pydantic import VERSION as P_VERSION
-from pydantic import BaseModel
+from pydantic import AwareDatetime, BaseModel, NaiveDatetime
 from pydantic import ConfigDict as ConfigDict
-from pydantic._internal._fields import PydanticMetadata
 from pydantic._internal._model_construction import ModelMetaclass as ModelMetaclass
 from pydantic._internal._repr import Representation as Representation
 from pydantic.fields import FieldInfo
@@ -40,12 +39,6 @@ NoneType = type(None)
 T = TypeVar("T")
 InstanceOrType: TypeAlias = T | type[T]
 _TSQLModel = TypeVar("_TSQLModel", bound="SQLModel")
-
-
-class FakeMetadata:
-    max_length: int | None = None
-    max_digits: int | None = None
-    decimal_places: int | None = None
 
 
 @dataclass
@@ -71,8 +64,10 @@ finish_init: ContextVar[bool] = ContextVar("finish_init", default=True)
 @contextmanager
 def partial_init() -> Generator[None, None, None]:
     token = finish_init.set(False)
-    yield
-    finish_init.reset(token)
+    try:
+        yield
+    finally:
+        finish_init.reset(token)
 
 
 class SQLModelConfig(BaseConfig, total=False):
@@ -179,12 +174,20 @@ def get_sa_type_from_type_annotation(annotation: Any) -> Any:
     if origin is None:
         return annotation
     elif origin is Annotated:
-        return get_sa_type_from_type_annotation(get_args(annotation)[0])
+        type_, *metadata = get_args(annotation)
+        type_ = get_sa_type_from_type_annotation(type_)
+        # Like Pydantic, apply the last timezone constraint in Annotated.
+        for meta in metadata:
+            if meta is AwareDatetime or isinstance(meta, cast(type, AwareDatetime)):
+                type_ = AwareDatetime
+            elif meta is NaiveDatetime or isinstance(meta, cast(type, NaiveDatetime)):
+                type_ = NaiveDatetime
+        return type_
     if _is_union_type(origin):
         bases = get_args(annotation)
         if len(bases) > 2:
             raise ValueError("Cannot have a (non-optional) union as a SQLAlchemy field")
-        # Non optional unions are not allowed
+        # Non-optional unions are not allowed
         if bases[0] is not NoneType and bases[1] is not NoneType:
             raise ValueError("Cannot have a (non-optional) union as a SQLAlchemy field")
         # Optional unions are allowed
@@ -194,15 +197,30 @@ def get_sa_type_from_type_annotation(annotation: Any) -> Any:
 
 
 def get_sa_type_from_field(field: Any) -> Any:
-    type_: Any = field.annotation
+    type_: Any = field.rebuild_annotation()
     return get_sa_type_from_type_annotation(type_)
 
 
-def get_field_metadata(field: Any) -> Any:
-    for meta in field.metadata:
-        if isinstance(meta, (PydanticMetadata, MaxLen)):
-            return meta
-    return FakeMetadata()
+def get_field_constraint(field: FieldInfo, name: str) -> int | None:
+    # Like Pydantic, use the last value for each constraint in Annotated.
+    for meta in reversed(field.metadata):
+        value = getattr(meta, name, None)
+        if value is not None:
+            return value
+    return None
+
+
+def _set_initial_table_values(instance: "SQLModel", values: dict[str, Any]) -> None:
+    cls = type(instance)
+    fields = cls.model_fields
+    frozen = cls.model_config.get("frozen")
+    for name, value in values.items():
+        field = fields.get(name)
+        if field is not None and (frozen or field.frozen):
+            # Bypass Pydantic's frozen check but still call SQLAlchemy's descriptor.
+            object.__setattr__(instance, name, value)
+        else:
+            setattr(instance, name, value)
 
 
 def sqlmodel_table_construct(
@@ -246,13 +264,7 @@ def sqlmodel_table_construct(
     # else:
     #     fields_values.update(values)
     # End SQLModel override
-    # SQLModel override
-    # Do not set __dict__, instead use setattr to trigger SQLAlchemy
-    # object.__setattr__(new_obj, "__dict__", fields_values)
-    # instrumentation
-    for key, value in {**old_dict, **fields_values}.items():
-        setattr(self_instance, key, value)
-    # End SQLModel override
+    _set_initial_table_values(self_instance, {**old_dict, **fields_values})
     object.__setattr__(self_instance, "__pydantic_fields_set__", _fields_set)
     if not cls.__pydantic_root_model__:
         object.__setattr__(self_instance, "__pydantic_extra__", _extra)
@@ -311,10 +323,7 @@ def sqlmodel_validate(
         # If not table, normal Pydantic code, set __dict__
         new_obj.__dict__ = {**old_dict, **new_obj.__dict__}
     else:
-        # Do not set __dict__, instead use setattr to trigger SQLAlchemy
-        # instrumentation
-        for key, value in {**old_dict, **new_obj.__dict__}.items():
-            setattr(new_obj, key, value)
+        _set_initial_table_values(new_obj, {**old_dict, **new_obj.__dict__})
     # Restore fields set
     object.__setattr__(new_obj, "__pydantic_fields_set__", fields_set)
     # Get and set any relationship objects

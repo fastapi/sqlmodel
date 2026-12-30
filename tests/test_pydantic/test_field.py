@@ -1,9 +1,12 @@
+import re
+from datetime import date
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Any, Literal
 
 import pytest
 from pydantic import ValidationError
-from sqlmodel import Field, Session, SQLModel, create_engine
+from sqlmodel import Discriminator, Field, SQLModel, Tag
+from sqlmodel.exceptions import SQLModelDeprecationWarning, SQLModelError
 
 
 def test_decimal():
@@ -47,6 +50,38 @@ def test_discriminator():
         Model(pet={"pet_type": "dog"}, n=1)  # type: ignore[arg-type]
 
 
+def test_discriminator_callable():
+    # Example adapted from
+    # [Pydantic docs](https://docs.pydantic.dev/latest/concepts/unions/#discriminated-unions-with-callable-discriminator):
+
+    class Pie(SQLModel):
+        pass
+
+    class ApplePie(Pie):
+        fruit: Literal["apple"] = "apple"
+
+    class PumpkinPie(Pie):
+        filling: Literal["pumpkin"] = "pumpkin"
+
+    def get_discriminator_value(v: Any) -> str:
+        if isinstance(v, dict):
+            return v.get("fruit", v.get("filling"))
+        return getattr(v, "fruit", getattr(v, "filling", None))
+
+    class ThanksgivingDinner(SQLModel):
+        dessert: (
+            Annotated[ApplePie, Tag("apple")] | Annotated[PumpkinPie, Tag("pumpkin")]
+        ) = Field(
+            discriminator=Discriminator(get_discriminator_value),
+        )
+
+    apple_pie = ThanksgivingDinner.model_validate({"dessert": {"fruit": "apple"}})
+    assert isinstance(apple_pie.dessert, ApplePie)
+
+    pumpkin_pie = ThanksgivingDinner.model_validate({"dessert": {"filling": "pumpkin"}})
+    assert isinstance(pumpkin_pie.dessert, PumpkinPie)
+
+
 def test_repr():
     class Model(SQLModel):
         id: int | None = Field(primary_key=True)
@@ -56,190 +91,193 @@ def test_repr():
     assert "foo=" not in repr(instance)
 
 
-def test_coerce_numbers_to_str_true():
-    class Model(SQLModel):
-        val: str = Field(coerce_numbers_to_str=True)
+def test_strict() -> None:
+    class Hero(SQLModel):
+        age: int = Field(strict=True)
+        born: date
 
-    assert Model.model_validate({"val": 123}).val == "123"
-    assert Model.model_validate({"val": 45.67}).val == "45.67"
-
-
-@pytest.mark.parametrize("coerce_numbers_to_str", [None, False])
-def test_coerce_numbers_to_str_false(coerce_numbers_to_str: bool | None):
-    class Model2(SQLModel):
-        val: str = Field(coerce_numbers_to_str=coerce_numbers_to_str)
-
-    with pytest.raises(ValidationError):
-        Model2.model_validate({"val": 123})
+    hero = Hero.model_validate({"age": 42, "born": "1984-05-01"})
+    assert hero.born == date(1984, 5, 1)
+    with pytest.raises(ValidationError, match="int_type"):
+        Hero.model_validate({"age": "42", "born": "1984-05-01"})
 
 
-def test_coerce_numbers_to_str_via_schema_extra():  # Current workaround. Remove after some time
-    with pytest.warns(
-        UserWarning,
-        match=(
-            "Pass `coerce_numbers_to_str` parameter directly to Field instead of passing "
-            "it via `schema_extra`"
-        ),
-    ):
+def test_coerce_numbers_to_str() -> None:
+    class Product(SQLModel):
+        code: str = Field(coerce_numbers_to_str=True)
 
-        class Model(SQLModel):
-            val: str = Field(schema_extra={"coerce_numbers_to_str": True})
-
-    assert Model.model_validate({"val": 123}).val == "123"
-    assert Model.model_validate({"val": 45.67}).val == "45.67"
+    assert Product.model_validate({"code": 123}).code == "123"
 
 
-def test_validate_default_true():
-    class Model(SQLModel):
-        val: int = Field(default="123", validate_default=True)
-
-    assert Model.model_validate({}).val == 123
-
-    class Model2(SQLModel):
-        val: int = Field(default=None, validate_default=True)
-
-    with pytest.raises(ValidationError):
-        Model2.model_validate({})
-
-
-def test_validate_default_table_model():
-    class Model(SQLModel):
+def test_validate_default() -> None:
+    class Hero(SQLModel, table=True):
         id: int | None = Field(default=None, primary_key=True)
-        val: int = Field(default="123", validate_default=True)
+        age: int = Field(default="42", validate_default=True)
 
-    class ModelDB(Model, table=True):
-        pass
-
-    engine = create_engine("sqlite://", echo=True)
-
-    SQLModel.metadata.create_all(engine)
-
-    model = ModelDB()
-    with Session(engine) as session:
-        session.add(model)
-        session.commit()
-        session.refresh(model)
-
-    assert model.val == 123
+    assert Hero.model_validate({}).age == 42
 
 
-@pytest.mark.parametrize("validate_default", [None, False])
-def test_validate_default_false(validate_default: bool | None):
-    class Model3(SQLModel):
-        val: int = Field(default="123", validate_default=validate_default)
+def test_union_mode() -> None:
+    class Model(SQLModel):
+        value: int | str = Field(union_mode="left_to_right")
 
-    assert Model3().val == "123"
+    assert Model(value="42").value == 42
 
 
-def test_validate_default_via_schema_extra():  # Current workaround. Remove after some time
+@pytest.mark.parametrize(("fail_fast", "error_count"), [(True, 1), (False, 2)])
+def test_fail_fast(fail_fast: bool, error_count: int) -> None:
+    class Batch(SQLModel):
+        ids: list[int] = Field(
+            fail_fast=fail_fast, schema_extra={"fail_fast": not fail_fast}
+        )
+
+    with pytest.raises(ValidationError) as exc_info:
+        Batch.model_validate({"ids": ["x", "y"]})
+    assert exc_info.value.error_count() == error_count
+
+
+def test_field_schema_metadata() -> None:
+    class Hero(SQLModel):
+        name: str = Field(
+            field_title_generator=lambda name, _: name.upper(),
+            examples=["Deadpond"],
+            deprecated="Use hero_name instead",
+        )
+
+    schema = Hero.model_json_schema()["properties"]["name"]
+    assert schema["title"] == "NAME"
+    assert schema["examples"] == ["Deadpond"]
+    assert schema["deprecated"] is True
+
+
+def test_field_options_precedence() -> None:
+    options = {"strict": True, "examples": [1]}
+
+    class Model(SQLModel):
+        current: int = Field(strict=False, examples=[], schema_extra=options)
+        legacy: int = Field(schema_extra=options)
+
+    assert Model.model_validate({"current": "1", "legacy": 2}).current == 1
+    with pytest.raises(ValidationError, match="int_type"):
+        Model.model_validate({"current": 1, "legacy": "2"})
+    assert Model.model_fields["current"].examples == []
+    assert Model.model_fields["legacy"].examples == [1]
+
+
+@pytest.mark.parametrize("value", [True, False])
+def test_removed_field_parameters(value: bool) -> None:
+    with pytest.raises(SQLModelError, match="`const`.*`Literal`"):
+        Field(const=value)
+    with pytest.raises(SQLModelError, match="`unique_items`.*`set`"):
+        Field(unique_items=value)
+
+
+def test_exclude() -> None:
+    class Hero(SQLModel):
+        name: str
+        secret_name: str = Field(exclude=True)
+
+    hero = Hero(name="Deadpond", secret_name="Dive Wilson")
+    assert hero.model_dump() == {"name": "Deadpond"}
+
+
+def test_include_is_deprecated() -> None:
+    with pytest.warns(SQLModelDeprecationWarning, match="`include`.*`model_dump"):
+        Field(include=True)
+
+
+def test_min_items():
     with pytest.warns(
-        UserWarning,
-        match=(
-            "Pass `validate_default` parameter directly to Field instead of passing "
-            "it via `schema_extra`"
-        ),
+        SQLModelDeprecationWarning,
+        match="`min_items` is deprecated and will be removed, use `min_length` instead",
     ):
 
         class Model(SQLModel):
-            val: int = Field(default="123", schema_extra={"validate_default": True})
+            items: list[int] = Field(min_items=2)
 
-    assert Model.model_validate({}).val == 123
+    Model(items=[1, 2])
 
-
-@pytest.mark.parametrize("union_mode", [None, "smart"])
-def test_union_mode_smart(union_mode: Literal["smart"] | None):
-    class Model(SQLModel):
-        val: float | int = Field(union_mode=union_mode)
-
-    a = Model.model_validate({"val": 123})
-    assert isinstance(a.val, int)  # float is first, but int is more precise
-
-    b = Model.model_validate({"val": 123.0})
-    assert isinstance(b.val, float)
-
-    c = Model.model_validate({"val": 123.1})
-    assert isinstance(c.val, float)
+    with pytest.raises(ValidationError) as exc_info:
+        Model(items=[1])
+    assert len(exc_info.value.errors()) == 1
+    assert exc_info.value.errors()[0]["type"] == "too_short"
 
 
-def test_union_mode_left_to_right():
-    class Model(SQLModel):
-        val: float | int = Field(union_mode="left_to_right")
-
-    a = Model.model_validate({"val": 123})
-    assert isinstance(a.val, float)
-
-    b = Model.model_validate({"val": 123.0})
-    assert isinstance(b.val, float)
-
-    c = Model.model_validate({"val": 123.1})
-    assert isinstance(c.val, float)
-
-
-def test_union_mode_via_schema_extra():  # Current workaround. Remove after some time
+def test_max_items():
     with pytest.warns(
-        UserWarning,
-        match=(
-            "Pass `union_mode` parameter directly to Field instead of passing "
-            "it via `schema_extra`"
-        ),
+        SQLModelDeprecationWarning,
+        match="`max_items` is deprecated and will be removed, use `max_length` instead",
     ):
 
         class Model(SQLModel):
-            val: float | int = Field(schema_extra={"union_mode": "smart"})
+            items: list[int] = Field(max_items=2)
 
-    a = Model.model_validate({"val": 123})
-    assert isinstance(a.val, int)  # float is first, but int is more precise
-
-    b = Model.model_validate({"val": 123.0})
-    assert isinstance(b.val, float)
-
-    c = Model.model_validate({"val": 123.1})
-    assert isinstance(c.val, float)
-
-
-def test_fail_fast_true():
-    class Model(SQLModel):
-        val: list[int] = Field(fail_fast=True)
+    Model(items=[1, 2])
 
     with pytest.raises(ValidationError) as exc_info:
-        Model.model_validate({"val": [1.1, "not an int"]})
-
-    errors = exc_info.value.errors()
-    assert len(errors) == 1
-    assert errors[0]["type"] == "int_from_float"
+        Model(items=[1, 2, 3])
+    assert len(exc_info.value.errors()) == 1
+    assert exc_info.value.errors()[0]["type"] == "too_long"
 
 
-@pytest.mark.parametrize("fail_fast", [None, False])
-def test_fail_fast_false(fail_fast: bool | None):
-    class Model(SQLModel):
-        val: list[int] = Field(fail_fast=fail_fast)
+def test_allow_mutation() -> None:
+    with pytest.warns(SQLModelDeprecationWarning, match="`allow_mutation`.*`frozen`"):
 
-    with pytest.raises(ValidationError) as exc_info:
-        Model.model_validate({"val": [1.1, "not an int"]})
+        class Hero(SQLModel):
+            name: str = Field(allow_mutation=False)
 
-    errors = exc_info.value.errors()
-    assert len(errors) == 2
-    error_types = {error["type"] for error in errors}
-
-    assert "int_from_float" in error_types
-    assert "int_parsing" in error_types
+    hero = Hero(name="Deadpond")
+    with pytest.raises(ValidationError, match="frozen_field"):
+        hero.name = "Rusty-Man"
 
 
-def test_fail_fast_via_schema_extra():  # Current workaround. Remove after some time
+def test_frozen_precedence() -> None:
+    options = {"frozen": False}
+    with pytest.warns(SQLModelDeprecationWarning):
+        assert Field(frozen=False, allow_mutation=False).frozen is False
+        assert Field(allow_mutation=False, schema_extra=options).frozen is False
+    with pytest.warns(SQLModelDeprecationWarning):
+        assert Field(frozen=True, allow_mutation=True).frozen is True
+    assert Field(frozen=True, schema_extra=options).frozen is True
+
+
+def test_pattern() -> None:
+    pattern = r"^[0-9]{5}$"
+
+    class Address(SQLModel):
+        zip_code: str = Field(pattern=pattern)
+
+    Address(zip_code="12345")
+    with pytest.raises(ValidationError):
+        Address(zip_code="abc")
+    assert Address.model_json_schema()["properties"]["zip_code"]["pattern"] == pattern
+
+
+def test_regex() -> None:
     with pytest.warns(
-        UserWarning,
-        match=(
-            "Pass `fail_fast` parameter directly to Field instead of passing "
-            "it via `schema_extra`"
-        ),
+        SQLModelDeprecationWarning,
+        match=r"`regex` is deprecated and will be removed\. Use `pattern` instead\.$",
     ):
 
+        class Address(SQLModel):
+            zip_code: str = Field(regex=r"^[0-9]{5}$")
+
+    Address(zip_code="12345")
+    with pytest.raises(ValidationError):
+        Address(zip_code="abc")
+
+
+def test_pattern_precedence() -> None:
+    options = {"pattern": "^A"}
+    override = re.compile("^C", re.IGNORECASE)
+    with pytest.warns(SQLModelDeprecationWarning):
+
         class Model(SQLModel):
-            val: list[int] = Field(schema_extra={"fail_fast": True})
+            shared: str = Field(schema_extra=options)
+            legacy: str = Field(regex="^B", schema_extra=options)
+            explicit: str = Field(pattern=override, schema_extra=options)
 
+    Model(shared="A", legacy="A", explicit="c")
     with pytest.raises(ValidationError) as exc_info:
-        Model.model_validate({"val": [1.1, "not an int"]})
-
-    errors = exc_info.value.errors()
-    assert len(errors) == 1
-    assert errors[0]["type"] == "int_from_float"
+        Model(shared="B", legacy="B", explicit="A")
+    assert exc_info.value.error_count() == 3
