@@ -1,4 +1,5 @@
 import re
+from datetime import date
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 
@@ -88,6 +89,45 @@ def test_repr():
 
     instance = Model(id=123, foo="bar")
     assert "foo=" not in repr(instance)
+
+
+def test_strict() -> None:
+    class Hero(SQLModel):
+        age: int = Field(strict=True)
+        born: date
+
+    hero = Hero.model_validate({"age": 42, "born": "1984-05-01"})
+    assert hero.born == date(1984, 5, 1)
+    with pytest.raises(ValidationError, match="int_type"):
+        Hero.model_validate({"age": "42", "born": "1984-05-01"})
+
+
+def test_field_schema_metadata() -> None:
+    class Hero(SQLModel):
+        name: str = Field(
+            field_title_generator=lambda name, _: name.upper(),
+            examples=["Deadpond"],
+            deprecated="Use hero_name instead",
+        )
+
+    schema = Hero.model_json_schema()["properties"]["name"]
+    assert schema["title"] == "NAME"
+    assert schema["examples"] == ["Deadpond"]
+    assert schema["deprecated"] is True
+
+
+def test_field_options_precedence() -> None:
+    options = {"strict": True, "examples": [1]}
+
+    class Model(SQLModel):
+        current: int = Field(strict=False, examples=[], schema_extra=options)
+        legacy: int = Field(schema_extra=options)
+
+    assert Model.model_validate({"current": "1", "legacy": 2}).current == 1
+    with pytest.raises(ValidationError, match="int_type"):
+        Model.model_validate({"current": 1, "legacy": "2"})
+    assert Model.model_fields["current"].examples == []
+    assert Model.model_fields["legacy"].examples == [1]
 
 
 @pytest.mark.parametrize("value", [True, False])

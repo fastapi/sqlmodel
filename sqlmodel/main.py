@@ -276,7 +276,10 @@ def Field(
     validation_alias: str | AliasPath | AliasChoices | None = None,
     serialization_alias: str | None = None,
     title: str | None = None,
+    field_title_generator: Callable[[str, PydanticFieldInfo], str] | None = None,
     description: str | None = None,
+    examples: list[Any] | None = None,
+    deprecated: deprecated | str | bool | None = None,
     exclude: bool | None = None,
     include: Annotated[Any, deprecated(INCLUDE_DEPRECATION_MSG)] = None,
     const: Annotated[bool | None, deprecated(CONST_ERROR_MSG)] = None,
@@ -304,6 +307,7 @@ def Field(
     ] = None,
     pattern: str | re.Pattern[str] | None = None,
     regex: Annotated[str | None, deprecated(REGEX_DEPRECATION_MSG)] = None,
+    strict: bool | None = None,
     discriminator: str | Discriminator | None = None,
     repr: bool = True,
     primary_key: bool | UndefinedType = Undefined,
@@ -330,7 +334,10 @@ def Field(
     validation_alias: str | AliasPath | AliasChoices | None = None,
     serialization_alias: str | None = None,
     title: str | None = None,
+    field_title_generator: Callable[[str, PydanticFieldInfo], str] | None = None,
     description: str | None = None,
+    examples: list[Any] | None = None,
+    deprecated: deprecated | str | bool | None = None,
     exclude: bool | None = None,
     include: Annotated[Any, deprecated(INCLUDE_DEPRECATION_MSG)] = None,
     const: Annotated[bool | None, deprecated(CONST_ERROR_MSG)] = None,
@@ -358,6 +365,7 @@ def Field(
     ] = None,
     pattern: str | re.Pattern[str] | None = None,
     regex: Annotated[str | None, deprecated(REGEX_DEPRECATION_MSG)] = None,
+    strict: bool | None = None,
     discriminator: str | Discriminator | None = None,
     repr: bool = True,
     primary_key: bool | UndefinedType = Undefined,
@@ -393,7 +401,10 @@ def Field(
     validation_alias: str | AliasPath | AliasChoices | None = None,
     serialization_alias: str | None = None,
     title: str | None = None,
+    field_title_generator: Callable[[str, PydanticFieldInfo], str] | None = None,
     description: str | None = None,
+    examples: list[Any] | None = None,
+    deprecated: deprecated | str | bool | None = None,
     exclude: bool | None = None,
     include: Annotated[Any, deprecated(INCLUDE_DEPRECATION_MSG)] = None,
     const: Annotated[bool | None, deprecated(CONST_ERROR_MSG)] = None,
@@ -421,6 +432,7 @@ def Field(
     ] = None,
     pattern: str | re.Pattern[str] | None = None,
     regex: Annotated[str | None, deprecated(REGEX_DEPRECATION_MSG)] = None,
+    strict: bool | None = None,
     discriminator: str | Discriminator | None = None,
     repr: bool = True,
     sa_column: Column[Any] | UndefinedType = Undefined,
@@ -437,7 +449,10 @@ def Field(
     validation_alias: str | AliasPath | AliasChoices | None = None,
     serialization_alias: str | None = None,
     title: str | None = None,
+    field_title_generator: Callable[[str, PydanticFieldInfo], str] | None = None,
     description: str | None = None,
+    examples: list[Any] | None = None,
+    deprecated: deprecated | str | bool | None = None,
     exclude: bool | None = None,
     include: Annotated[Any, deprecated(INCLUDE_DEPRECATION_MSG)] = None,
     const: Annotated[bool | None, deprecated(CONST_ERROR_MSG)] = None,
@@ -465,6 +480,7 @@ def Field(
     ] = None,
     pattern: str | re.Pattern[str] | None = None,
     regex: Annotated[str | None, deprecated(REGEX_DEPRECATION_MSG)] = None,
+    strict: bool | None = None,
     discriminator: str | Discriminator | None = None,
     repr: bool = True,
     primary_key: bool | UndefinedType = Undefined,
@@ -528,24 +544,29 @@ def Field(
     }
 
     # explicit params > schema_extra > alias propagation
-    if alias_priority is not None:
-        field_info_kwargs["alias_priority"] = alias_priority
+    for key, value in (
+        ("alias_priority", alias_priority),
+        ("field_title_generator", field_title_generator),
+        ("examples", examples),
+        ("deprecated", deprecated),
+        ("strict", strict),
+        ("frozen", frozen),
+        ("pattern", pattern),
+    ):
+        if value is not None:
+            field_info_kwargs[key] = value
     field_info_kwargs["validation_alias"] = (
         validation_alias or field_info_kwargs.get("validation_alias") or alias
     )
     field_info_kwargs["serialization_alias"] = (
         serialization_alias or field_info_kwargs.get("serialization_alias") or alias
     )
-    if frozen is not None:
-        field_info_kwargs["frozen"] = frozen
     if allow_mutation is not None:
         warnings.warn(
             ALLOW_MUTATION_DEPRECATION_MSG, SQLModelDeprecationWarning, stacklevel=2
         )
         if allow_mutation is False and field_info_kwargs.get("frozen") is None:
             field_info_kwargs["frozen"] = True
-    if pattern is not None:
-        field_info_kwargs["pattern"] = pattern
     if regex is not None:
         warnings.warn(REGEX_DEPRECATION_MSG, SQLModelDeprecationWarning, stacklevel=2)
         if field_info_kwargs.get("pattern") is None:
