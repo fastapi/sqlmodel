@@ -102,6 +102,40 @@ def test_strict() -> None:
         Hero.model_validate({"age": "42", "born": "1984-05-01"})
 
 
+def test_coerce_numbers_to_str() -> None:
+    class Product(SQLModel):
+        code: str = Field(coerce_numbers_to_str=True)
+
+    assert Product.model_validate({"code": 123}).code == "123"
+
+
+def test_validate_default() -> None:
+    class Hero(SQLModel, table=True):
+        id: int | None = Field(default=None, primary_key=True)
+        age: int = Field(default="42", validate_default=True)
+
+    assert Hero.model_validate({}).age == 42
+
+
+def test_union_mode() -> None:
+    class Model(SQLModel):
+        value: int | str = Field(union_mode="left_to_right")
+
+    assert Model(value="42").value == 42
+
+
+@pytest.mark.parametrize(("fail_fast", "error_count"), [(True, 1), (False, 2)])
+def test_fail_fast(fail_fast: bool, error_count: int) -> None:
+    class Batch(SQLModel):
+        ids: list[int] = Field(
+            fail_fast=fail_fast, schema_extra={"fail_fast": not fail_fast}
+        )
+
+    with pytest.raises(ValidationError) as exc_info:
+        Batch.model_validate({"ids": ["x", "y"]})
+    assert exc_info.value.error_count() == error_count
+
+
 def test_field_schema_metadata() -> None:
     class Hero(SQLModel):
         name: str = Field(
