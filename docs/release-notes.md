@@ -2,6 +2,8 @@
 
 ## Latest Changes
 
+## 0.0.65 (2026-12-30)
+
 ### Features
 
 * ✨ Add `coerce_numbers_to_str`, `validate_default`, `union_mode` and `fail_fast` parameters to `Field`. PR [#1726](https://github.com/fastapi/sqlmodel/pull/1726) by [@YuriiMotov](https://github.com/YuriiMotov).
