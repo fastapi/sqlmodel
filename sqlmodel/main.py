@@ -288,6 +288,7 @@ def Field(
     deprecated: deprecated | str | bool | None = None,
     json_schema_extra: JsonSchemaExtra | None = None,
     exclude: bool | None = None,
+    exclude_if: Callable[[Any], bool] | None = None,
     include: Annotated[Any, deprecated(INCLUDE_DEPRECATION_MSG)] = None,
     const: Annotated[bool | None, deprecated(CONST_ERROR_MSG)] = None,
     gt: annotated_types.SupportsGt | None = None,
@@ -353,6 +354,7 @@ def Field(
     deprecated: deprecated | str | bool | None = None,
     json_schema_extra: JsonSchemaExtra | None = None,
     exclude: bool | None = None,
+    exclude_if: Callable[[Any], bool] | None = None,
     include: Annotated[Any, deprecated(INCLUDE_DEPRECATION_MSG)] = None,
     const: Annotated[bool | None, deprecated(CONST_ERROR_MSG)] = None,
     gt: annotated_types.SupportsGt | None = None,
@@ -427,6 +429,7 @@ def Field(
     deprecated: deprecated | str | bool | None = None,
     json_schema_extra: JsonSchemaExtra | None = None,
     exclude: bool | None = None,
+    exclude_if: Callable[[Any], bool] | None = None,
     include: Annotated[Any, deprecated(INCLUDE_DEPRECATION_MSG)] = None,
     const: Annotated[bool | None, deprecated(CONST_ERROR_MSG)] = None,
     gt: annotated_types.SupportsGt | None = None,
@@ -482,6 +485,7 @@ def Field(
     deprecated: deprecated | str | bool | None = None,
     json_schema_extra: JsonSchemaExtra | None = None,
     exclude: bool | None = None,
+    exclude_if: Callable[[Any], bool] | None = None,
     include: Annotated[Any, deprecated(INCLUDE_DEPRECATION_MSG)] = None,
     const: Annotated[bool | None, deprecated(CONST_ERROR_MSG)] = None,
     gt: annotated_types.SupportsGt | None = None,
@@ -588,6 +592,7 @@ def Field(
         ("examples", examples),
         ("deprecated", deprecated),
         ("json_schema_extra", json_schema_extra),
+        ("exclude_if", exclude_if),
         ("strict", strict),
         ("coerce_numbers_to_str", coerce_numbers_to_str),
         ("validate_default", validate_default),
@@ -1098,39 +1103,35 @@ class SQLModel(BaseModel, metaclass=SQLModelMetaclass, registry=default_registry
         mode: Literal["json", "python"] | str = "python",
         include: IncEx | None = None,
         exclude: IncEx | None = None,
-        context: Any | None = None,  # v2.7
+        context: Any | None = None,
         by_alias: bool | None = None,
         exclude_unset: bool = False,
         exclude_defaults: bool = False,
         exclude_none: bool = False,
-        exclude_computed_fields: bool = False,  # v2.12
+        exclude_computed_fields: bool = False,
         round_trip: bool = False,
         warnings: bool | Literal["none", "warn", "error"] = True,
-        fallback: Callable[[Any], Any] | None = None,  # v2.11
-        serialize_as_any: bool = False,  # v2.7
+        fallback: Callable[[Any], Any] | None = None,
+        serialize_as_any: bool = False,
         polymorphic_serialization: bool | None = None,  # v2.13
     ) -> builtins.dict[str, Any]:
-        if PYDANTIC_MINOR_VERSION < (2, 11):
-            by_alias = by_alias or False
         extra_kwargs: dict[str, Any] = {}
-        extra_kwargs["context"] = context
-        extra_kwargs["serialize_as_any"] = serialize_as_any
-        if PYDANTIC_MINOR_VERSION >= (2, 11):
-            extra_kwargs["fallback"] = fallback
-        if PYDANTIC_MINOR_VERSION >= (2, 12):
-            extra_kwargs["exclude_computed_fields"] = exclude_computed_fields
         if PYDANTIC_MINOR_VERSION >= (2, 13):
             extra_kwargs["polymorphic_serialization"] = polymorphic_serialization
         return super().model_dump(
             mode=mode,
             include=include,
             exclude=exclude,
+            context=context,
             by_alias=by_alias,
             exclude_unset=exclude_unset,
             exclude_defaults=exclude_defaults,
             exclude_none=exclude_none,
+            exclude_computed_fields=exclude_computed_fields,
             round_trip=round_trip,
             warnings=warnings,
+            fallback=fallback,
+            serialize_as_any=serialize_as_any,
             **extra_kwargs,
         )
 
