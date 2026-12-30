@@ -17,11 +17,9 @@ from typing import (
     get_origin,
 )
 
-from annotated_types import MaxLen
 from pydantic import VERSION as P_VERSION
 from pydantic import AwareDatetime, BaseModel, NaiveDatetime
 from pydantic import ConfigDict as ConfigDict
-from pydantic._internal._fields import PydanticMetadata
 from pydantic._internal._model_construction import ModelMetaclass as ModelMetaclass
 from pydantic._internal._repr import Representation as Representation
 from pydantic.fields import FieldInfo
@@ -41,12 +39,6 @@ NoneType = type(None)
 T = TypeVar("T")
 InstanceOrType: TypeAlias = T | type[T]
 _TSQLModel = TypeVar("_TSQLModel", bound="SQLModel")
-
-
-class FakeMetadata:
-    max_length: int | None = None
-    max_digits: int | None = None
-    decimal_places: int | None = None
 
 
 @dataclass
@@ -209,11 +201,13 @@ def get_sa_type_from_field(field: Any) -> Any:
     return get_sa_type_from_type_annotation(type_)
 
 
-def get_field_metadata(field: Any) -> Any:
-    for meta in field.metadata:
-        if isinstance(meta, (PydanticMetadata, MaxLen)):
-            return meta
-    return FakeMetadata()
+def get_field_constraint(field: FieldInfo, name: str) -> int | None:
+    # Like Pydantic, use the last value for each constraint in Annotated.
+    for meta in reversed(field.metadata):
+        value = getattr(meta, name, None)
+        if value is not None:
+            return value
+    return None
 
 
 def _set_initial_table_values(instance: "SQLModel", values: dict[str, Any]) -> None:
