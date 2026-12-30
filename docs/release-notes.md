@@ -2,6 +2,10 @@
 
 ## Latest Changes
 
+### Features
+
+* 🏷️ Allow `AliasChoices` and `AliasPath` for `validation_alias` in `Field`. PR [#1728](https://github.com/fastapi/sqlmodel/pull/1728) by [@YuriiMotov](https://github.com/YuriiMotov).
+
 ## 0.0.60 (2026-12-30)
 
 ### Features
