@@ -76,7 +76,7 @@ from ._compat import (
     UndefinedType,
     finish_init,
     get_annotations,
-    get_field_metadata,
+    get_field_constraint,
     get_model_fields,
     get_relationship_to,
     get_sa_type_from_field,
@@ -792,7 +792,6 @@ def get_sqlalchemy_type(field: Any) -> Any:
         return sa_type
 
     type_ = get_sa_type_from_field(field)
-    metadata = get_field_metadata(field)
 
     # Check enums first as an enum can also be a str, needed by Pydantic/FastAPI
     if issubclass(type_, Enum):
@@ -809,7 +808,7 @@ def get_sqlalchemy_type(field: Any) -> Any:
             cast(type, EmailStr),
         ),
     ):
-        max_length = getattr(metadata, "max_length", None)
+        max_length = get_field_constraint(field, "max_length")
         if max_length:
             return AutoString(length=max_length)
         return AutoString
@@ -835,8 +834,8 @@ def get_sqlalchemy_type(field: Any) -> Any:
         return LargeBinary
     if issubclass(type_, Decimal):
         return Numeric(
-            precision=getattr(metadata, "max_digits", None),
-            scale=getattr(metadata, "decimal_places", None),
+            precision=get_field_constraint(field, "max_digits"),
+            scale=get_field_constraint(field, "decimal_places"),
         )
     if issubclass(type_, uuid.UUID):
         return Uuid
