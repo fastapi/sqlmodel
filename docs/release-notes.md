@@ -2,6 +2,10 @@
 
 ## Latest Changes
 
+### Features
+
+* 🏷️ Allow values that support `SupportsGt` (and others) protocol for `gt`, `ge`, `lt` and `le` in `Field`. PR [#1730](https://github.com/fastapi/sqlmodel/pull/1730) by [@YuriiMotov](https://github.com/YuriiMotov).
+
 ## 0.0.59 (2026-12-30)
 
 ### Refactors
