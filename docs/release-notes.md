@@ -2,6 +2,8 @@
 
 ## Latest Changes
 
+## 0.0.63 (2026-12-30)
+
 ### Fixes
 
 * 🐛 Preserve column length, precision, and scale for `Annotated` fields. PR [#2191](https://github.com/fastapi/sqlmodel/pull/2191) by [@tiangolo](https://github.com/tiangolo).
