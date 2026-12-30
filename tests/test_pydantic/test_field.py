@@ -210,6 +210,16 @@ def test_exclude() -> None:
     assert hero.model_dump() == {"name": "Deadpond"}
 
 
+def test_exclude_if() -> None:
+    class Product(SQLModel):
+        discount: int = Field(exclude_if=lambda value: value == 0)
+
+    assert Product(discount=0).model_dump() == {}
+    assert Product(discount=5).model_dump() == {"discount": 5}
+    schema = Product.model_json_schema(mode="serialization")
+    assert "discount" not in schema.get("required", [])
+
+
 def test_include_is_deprecated() -> None:
     with pytest.warns(SQLModelDeprecationWarning, match="`include`.*`model_dump"):
         Field(include=True)
