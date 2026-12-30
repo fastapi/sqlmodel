@@ -2,6 +2,7 @@ import pytest
 from pydantic import BaseModel, ValidationError
 from pydantic import Field as PField
 from sqlmodel import Field, SQLModel
+from sqlmodel.exceptions import SQLModelDeprecationWarning
 
 """
 Alias tests for SQLModel and Pydantic compatibility
@@ -122,16 +123,20 @@ def test_serialize_with_serialization_alias(
 
 
 def test_schema_extra_validation_alias_sqlmodel_v2():
-    class M(SQLModel):
-        f: str = Field(schema_extra={"validation_alias": "f_alias"})
+    with pytest.warns(SQLModelDeprecationWarning):
+
+        class M(SQLModel):
+            f: str = Field(schema_extra={"validation_alias": "f_alias"})
 
     m = M.model_validate({"f_alias": "asd"})
     assert m.f == "asd"
 
 
 def test_schema_extra_serialization_alias_sqlmodel_v2():
-    class M(SQLModel):
-        f: str = Field(schema_extra={"serialization_alias": "f_out"})
+    with pytest.warns(SQLModelDeprecationWarning):
+
+        class M(SQLModel):
+            f: str = Field(schema_extra={"serialization_alias": "f_out"})
 
     m = M(f="x")
     data = m.model_dump(by_alias=True)
@@ -186,6 +191,7 @@ def test_alias_priority(priority: int | None, expected_alias: str) -> None:
 
 def test_alias_priority_precedence() -> None:
     options = {"alias_priority": 1}
-    field = Field(alias="custom", alias_priority=2, schema_extra=options)
-    assert field.alias_priority == 2
-    assert Field(alias="custom", schema_extra=options).alias_priority == 1
+    with pytest.warns(SQLModelDeprecationWarning):
+        field = Field(alias="custom", alias_priority=2, schema_extra=options)
+        assert field.alias_priority == 2
+        assert Field(alias="custom", schema_extra=options).alias_priority == 1

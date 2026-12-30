@@ -103,6 +103,7 @@ IncEx: TypeAlias = (
     | Mapping[str, Union["IncEx", bool]]
 )
 SaTypeOrInstance: TypeAlias = TypeEngine[Any] | type[TypeEngine[Any]]
+JsonSchemaExtra: TypeAlias = dict[str, Any] | Callable[[dict[str, Any]], None]
 OnDeleteType = Literal["CASCADE", "SET NULL", "RESTRICT"]
 
 CONST_ERROR_MSG = "`const` is no longer supported. Use `Literal` instead."
@@ -125,6 +126,11 @@ ALLOW_MUTATION_DEPRECATION_MSG = (
 )
 REGEX_DEPRECATION_MSG = (
     "`regex` is deprecated and will be removed. Use `pattern` instead."
+)
+SCHEMA_EXTRA_DEPRECATION_MSG = (
+    "`schema_extra` is deprecated and will be removed. "
+    "Use `json_schema_extra` for JSON Schema metadata. "
+    "Pass supported validation options directly to `Field()`."
 )
 
 
@@ -280,6 +286,7 @@ def Field(
     description: str | None = None,
     examples: list[Any] | None = None,
     deprecated: deprecated | str | bool | None = None,
+    json_schema_extra: JsonSchemaExtra | None = None,
     exclude: bool | None = None,
     include: Annotated[Any, deprecated(INCLUDE_DEPRECATION_MSG)] = None,
     const: Annotated[bool | None, deprecated(CONST_ERROR_MSG)] = None,
@@ -322,7 +329,9 @@ def Field(
     sa_type: SaTypeOrInstance | UndefinedType = Undefined,
     sa_column_args: Sequence[Any] | UndefinedType = Undefined,
     sa_column_kwargs: Mapping[str, Any] | UndefinedType = Undefined,
-    schema_extra: dict[str, Any] | None = None,
+    schema_extra: Annotated[
+        dict[str, Any] | None, deprecated(SCHEMA_EXTRA_DEPRECATION_MSG)
+    ] = None,
 ) -> Any: ...
 
 
@@ -342,6 +351,7 @@ def Field(
     description: str | None = None,
     examples: list[Any] | None = None,
     deprecated: deprecated | str | bool | None = None,
+    json_schema_extra: JsonSchemaExtra | None = None,
     exclude: bool | None = None,
     include: Annotated[Any, deprecated(INCLUDE_DEPRECATION_MSG)] = None,
     const: Annotated[bool | None, deprecated(CONST_ERROR_MSG)] = None,
@@ -385,7 +395,9 @@ def Field(
     sa_type: SaTypeOrInstance | UndefinedType = Undefined,
     sa_column_args: Sequence[Any] | UndefinedType = Undefined,
     sa_column_kwargs: Mapping[str, Any] | UndefinedType = Undefined,
-    schema_extra: dict[str, Any] | None = None,
+    schema_extra: Annotated[
+        dict[str, Any] | None, deprecated(SCHEMA_EXTRA_DEPRECATION_MSG)
+    ] = None,
 ) -> Any: ...
 
 
@@ -413,6 +425,7 @@ def Field(
     description: str | None = None,
     examples: list[Any] | None = None,
     deprecated: deprecated | str | bool | None = None,
+    json_schema_extra: JsonSchemaExtra | None = None,
     exclude: bool | None = None,
     include: Annotated[Any, deprecated(INCLUDE_DEPRECATION_MSG)] = None,
     const: Annotated[bool | None, deprecated(CONST_ERROR_MSG)] = None,
@@ -448,7 +461,9 @@ def Field(
     discriminator: str | Discriminator | None = None,
     repr: bool = True,
     sa_column: Column[Any] | UndefinedType = Undefined,
-    schema_extra: dict[str, Any] | None = None,
+    schema_extra: Annotated[
+        dict[str, Any] | None, deprecated(SCHEMA_EXTRA_DEPRECATION_MSG)
+    ] = None,
 ) -> Any: ...
 
 
@@ -465,6 +480,7 @@ def Field(
     description: str | None = None,
     examples: list[Any] | None = None,
     deprecated: deprecated | str | bool | None = None,
+    json_schema_extra: JsonSchemaExtra | None = None,
     exclude: bool | None = None,
     include: Annotated[Any, deprecated(INCLUDE_DEPRECATION_MSG)] = None,
     const: Annotated[bool | None, deprecated(CONST_ERROR_MSG)] = None,
@@ -509,7 +525,9 @@ def Field(
     sa_column: Column | UndefinedType = Undefined,
     sa_column_args: Sequence[Any] | UndefinedType = Undefined,
     sa_column_kwargs: Mapping[str, Any] | UndefinedType = Undefined,
-    schema_extra: dict[str, Any] | None = None,
+    schema_extra: Annotated[
+        dict[str, Any] | None, deprecated(SCHEMA_EXTRA_DEPRECATION_MSG)
+    ] = None,
 ) -> Any:
     if const is not None:
         raise SQLModelError(CONST_ERROR_MSG)
@@ -517,6 +535,10 @@ def Field(
         raise SQLModelError(UNIQUE_ITEMS_ERROR_MSG)
     if include is not None:
         warnings.warn(INCLUDE_DEPRECATION_MSG, SQLModelDeprecationWarning, stacklevel=2)
+    if schema_extra is not None:
+        warnings.warn(
+            SCHEMA_EXTRA_DEPRECATION_MSG, SQLModelDeprecationWarning, stacklevel=2
+        )
     if min_items is not None:
         warnings.warn(
             MIN_ITEMS_DEPRECATION_MSG, SQLModelDeprecationWarning, stacklevel=2
@@ -565,6 +587,7 @@ def Field(
         ("field_title_generator", field_title_generator),
         ("examples", examples),
         ("deprecated", deprecated),
+        ("json_schema_extra", json_schema_extra),
         ("strict", strict),
         ("coerce_numbers_to_str", coerce_numbers_to_str),
         ("validate_default", validate_default),

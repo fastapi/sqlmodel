@@ -126,10 +126,12 @@ def test_union_mode() -> None:
 
 @pytest.mark.parametrize(("fail_fast", "error_count"), [(True, 1), (False, 2)])
 def test_fail_fast(fail_fast: bool, error_count: int) -> None:
-    class Batch(SQLModel):
-        ids: list[int] = Field(
-            fail_fast=fail_fast, schema_extra={"fail_fast": not fail_fast}
-        )
+    with pytest.warns(SQLModelDeprecationWarning):
+
+        class Batch(SQLModel):
+            ids: list[int] = Field(
+                fail_fast=fail_fast, schema_extra={"fail_fast": not fail_fast}
+            )
 
     with pytest.raises(ValidationError) as exc_info:
         Batch.model_validate({"ids": ["x", "y"]})
@@ -150,12 +152,39 @@ def test_field_schema_metadata() -> None:
     assert schema["deprecated"] is True
 
 
+def test_json_schema_extra() -> None:
+    def add_example(schema: dict[str, Any]) -> None:
+        schema["example"] = "Deadpond"
+
+    class Hero(SQLModel):
+        name: str = Field(json_schema_extra=add_example)
+        color: str = Field(json_schema_extra={"enum": ["red", "blue"]})
+
+    properties = Hero.model_json_schema()["properties"]
+    assert properties["name"]["example"] == "Deadpond"
+    assert properties["color"]["enum"] == ["red", "blue"]
+
+
+def test_json_schema_extra_precedence() -> None:
+    options = {"json_schema_extra": {"example": "Deadpond"}}
+
+    with pytest.warns(
+        SQLModelDeprecationWarning, match="`schema_extra`.*`json_schema_extra`"
+    ) as recorded:
+        assert Field(json_schema_extra={}, schema_extra=options).json_schema_extra == {}
+        assert Field(schema_extra=options).json_schema_extra == {"example": "Deadpond"}
+    assert len(recorded) == 2
+    assert recorded[0].filename == __file__
+
+
 def test_field_options_precedence() -> None:
     options = {"strict": True, "examples": [1]}
 
-    class Model(SQLModel):
-        current: int = Field(strict=False, examples=[], schema_extra=options)
-        legacy: int = Field(schema_extra=options)
+    with pytest.warns(SQLModelDeprecationWarning):
+
+        class Model(SQLModel):
+            current: int = Field(strict=False, examples=[], schema_extra=options)
+            legacy: int = Field(schema_extra=options)
 
     assert Model.model_validate({"current": "1", "legacy": 2}).current == 1
     with pytest.raises(ValidationError, match="int_type"):
@@ -236,9 +265,9 @@ def test_frozen_precedence() -> None:
     with pytest.warns(SQLModelDeprecationWarning):
         assert Field(frozen=False, allow_mutation=False).frozen is False
         assert Field(allow_mutation=False, schema_extra=options).frozen is False
+        assert Field(frozen=True, schema_extra=options).frozen is True
     with pytest.warns(SQLModelDeprecationWarning):
         assert Field(frozen=True, allow_mutation=True).frozen is True
-    assert Field(frozen=True, schema_extra=options).frozen is True
 
 
 def test_pattern() -> None:
