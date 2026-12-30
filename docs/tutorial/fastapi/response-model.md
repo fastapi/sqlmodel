@@ -18,7 +18,7 @@ And it generates it **based on the code you write**, using the Pydantic models (
 
 But up to now, the API docs UI doesn't know the schema of the *responses* our app sends back.
 
-You can see that there's a possible "Successful Response" with a code `200`, but we have no idea how the response data would look like.
+You can see that there's a possible "Successful Response" with a code `200`, but we have no idea what the response data would look like.
 
 <img class="shadow" alt="API docs UI without response data schemas" src="/img/tutorial/fastapi/response-model/image01.png">
 
@@ -32,7 +32,7 @@ We can use `response_model` to tell FastAPI the schema of the data we want to se
 
 For example, we can pass the same `Hero` **SQLModel** class (because it is also a Pydantic model):
 
-{* ./docs_src/tutorial/fastapi/response_model/tutorial001_py310.py ln[31:37] hl[31] *}
+{* ./docs_src/tutorial/fastapi/response_model/tutorial001.py ln[31:37] hl[31] *}
 
 ## List of Heroes in `response_model`
 
@@ -40,7 +40,7 @@ We can also use other type annotations, the same way we can use with Pydantic fi
 
 To do so, we declare the `response_model` with `list[Hero]`:
 
-{* ./docs_src/tutorial/fastapi/response_model/tutorial001_py310.py ln[40:44] hl[40] *}
+{* ./docs_src/tutorial/fastapi/response_model/tutorial001.py ln[40:44] hl[40] *}
 
 ## FastAPI and Response Model
 
@@ -64,7 +64,7 @@ The most visible advantage of using the `response_model` is that it shows up in 
 
 But there are other advantages, like that FastAPI will do automatic [data validation and filtering](https://fastapi.tiangolo.com/tutorial/response-model/) of the response data using this model.
 
-Additionally, because the schemas are defined in using a standard, there are many tools that can take advantage of this.
+Additionally, because the schemas are defined using a standard, there are many tools that can take advantage of this.
 
 For example, client generators, that can automatically create the code necessary to talk to your API in many languages.
 

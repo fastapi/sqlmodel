@@ -119,7 +119,7 @@ The process of making sure that whatever the external user sends is safe to use 
 
 It comes by default in **SQLModel** (thanks to SQLAlchemy). And many other similar tools would also provide that functionality among many other features.
 
-Now you are ready for [a  joke from xkcd](https://xkcd.com/327/):
+Now you are ready for [a joke from xkcd](https://xkcd.com/327/):
 
 ![Exploits of a Mom](https://imgs.xkcd.com/comics/exploits_of_a_mom.png)
 
@@ -129,6 +129,7 @@ With **SQLModel**, instead of writing SQL statements directly, you use Python cl
 
 For example, you could ask the database for the same hero with ID `2` with this code:
 
+<!-- fmt:off -->
 ```Python
 user_id = input("Type the user ID: ")
 
@@ -136,6 +137,7 @@ session.exec(
     select(Hero).where(Hero.id == user_id)
 ).all()
 ```
+<!-- fmt:on -->
 
 If the user provides this ID:
 
@@ -230,11 +232,13 @@ results = database.execute(statement)
 
 But if you use common Python classes and objects, your editor will be able to help you:
 
+<!-- fmt:off -->
 ```Python
 database.execute(
     select(Hero).where(Hero.secret_name == "Dive Wilson")
 ).all()
 ```
+<!-- fmt:on -->
 
 ![](img/db-to-code/autocompletion01.png){class="shadow"}
 
@@ -244,7 +248,7 @@ These types of libraries like **SQLModel** (and of course, SQLAlchemy) that tran
 
 **ORM** means **Object-Relational Mapper**.
 
-This is a very common term, but it also comes from quite technical and **academical** concepts 👩‍🎓:
+This is a very common term, but it also comes from quite technical and **academic** concepts 👩‍🎓:
 
 * **Object**: refers to code with classes and instances, normally called "Object Oriented Programming", that's why the "**Object**" part.
 

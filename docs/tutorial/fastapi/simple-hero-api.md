@@ -28,7 +28,7 @@ We will start with the **simplest version**, with just heroes (no teams yet).
 
 This is almost the same code we have seen up to now in previous examples:
 
-{* ./docs_src/tutorial/fastapi/simple_hero_api/tutorial001_py310.py ln[2,5:20] hl[19:20] *}
+{* ./docs_src/tutorial/fastapi/simple_hero_api/tutorial001.py ln[2,5:20] hl[19:20] *}
 
 There's only one change here from the code we have used before, the `check_same_thread` in the `connect_args`.
 
@@ -56,7 +56,7 @@ We will import the `FastAPI` class from `fastapi`.
 
 And then create an `app` object that is an instance of that `FastAPI` class:
 
-{* ./docs_src/tutorial/fastapi/simple_hero_api/tutorial001_py310.py ln[1:2,23] hl[1,23] *}
+{* ./docs_src/tutorial/fastapi/simple_hero_api/tutorial001.py ln[1:2,23] hl[1,23] *}
 
 ## Create Database and Tables on `startup`
 
@@ -64,7 +64,7 @@ We want to make sure that once the app starts running, the function `create_db_a
 
 This should be called only once at startup, not before every request, so we put it in the function to handle the `"startup"` event:
 
-{* ./docs_src/tutorial/fastapi/simple_hero_api/tutorial001_py310.py ln[23:28] hl[26:28] *}
+{* ./docs_src/tutorial/fastapi/simple_hero_api/tutorial001.py ln[23:28] hl[26:28] *}
 
 ## Create Heroes *Path Operation*
 
@@ -78,11 +78,11 @@ Let's create the **path operation** code to create a new hero.
 
 It will be called when a user sends a request with a `POST` **operation** to the `/heroes/` **path**:
 
-{* ./docs_src/tutorial/fastapi/simple_hero_api/tutorial001_py310.py ln[23:37] hl[31:32] *}
+{* ./docs_src/tutorial/fastapi/simple_hero_api/tutorial001.py ln[23:37] hl[31:32] *}
 
 /// note
 
-If you need a refresher on some of those concepts, checkout the FastAPI documentation:
+If you need a refresher on some of those concepts, check out the FastAPI documentation:
 
 * [First Steps](https://fastapi.tiangolo.com/tutorial/first-steps/)
 * [Path Parameters - Data Validation and Data Conversion](https://fastapi.tiangolo.com/tutorial/path-params/)
@@ -92,7 +92,7 @@ If you need a refresher on some of those concepts, checkout the FastAPI document
 
 ## The **SQLModel** Advantage
 
-Here's where having our **SQLModel** class models be both **SQLAlchemy** models and **Pydantic** models at the same time shine. ✨
+Here's where having our **SQLModel** class models be both **SQLAlchemy** models and **Pydantic** models at the same time shines. ✨
 
 Here we use the **same** class model to define the **request body** that will be received by our API.
 
@@ -112,7 +112,7 @@ We will improve this further later, but for now, it already shows the power of h
 
 Now let's add another **path operation** to read all the heroes:
 
-{* ./docs_src/tutorial/fastapi/simple_hero_api/tutorial001_py310.py ln[23:44] hl[40:44] *}
+{* ./docs_src/tutorial/fastapi/simple_hero_api/tutorial001.py ln[23:44] hl[40:44] *}
 
 This is pretty straightforward.
 
@@ -120,7 +120,7 @@ When a client sends a request to the **path** `/heroes/` with a `GET` HTTP **ope
 
 ## One Session per Request
 
-Remember that we should use a SQLModel **session** per each group of operations and if we need other unrelated operations we should use a different session?
+Remember that we should use a SQLModel **session** per group of operations and if we need other unrelated operations we should use a different session?
 
 Here it is much more obvious.
 
@@ -162,7 +162,7 @@ When you use `fastapi dev` it starts Uvicorn with the option to reload automatic
 
 ## Run the **FastAPI** Server in Production Mode
 
-The development mode should not be used in production, as it includes automatic reload by default it consumes much more resources than necessary, and it would be more error prone, etc.
+The development mode should not be used in production: it includes automatic reload by default, which consumes far more resources than necessary and is more error-prone.
 
 For production, use `fastapi run` instead of `fastapi dev`:
 
