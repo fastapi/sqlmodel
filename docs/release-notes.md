@@ -2,6 +2,10 @@
 
 ## Latest Changes
 
+### Features
+
+* ✨ Add `alias_priority` parameter to `Field`. PR [#1727](https://github.com/fastapi/sqlmodel/pull/1727) by [@YuriiMotov](https://github.com/YuriiMotov).
+
 ## 0.0.61 (2026-12-30)
 
 ### Features
