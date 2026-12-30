@@ -29,8 +29,9 @@ engine = create_engine(sqlite_url, echo=True)
 
 def create_db_and_tables():
     SQLModel.metadata.create_all(engine)
-    with engine.connect() as connection:
-        connection.execute(text("PRAGMA foreign_keys=ON"))  # for SQLite only
+    if engine.dialect.name == "sqlite":
+        with engine.connect() as connection:
+            connection.execute(text("PRAGMA foreign_keys=ON"))
 
 
 def create_heroes():
@@ -77,17 +78,6 @@ def create_heroes():
         print("Team Wakaland:", team_wakaland)
 
 
-def remove_team_heroes():
-    with Session(engine) as session:
-        statement = select(Team).where(Team.name == "Wakaland")
-        team = session.exec(statement).one()
-        team.heroes.clear()
-        session.add(team)
-        session.commit()
-        session.refresh(team)
-        print("Team with removed heroes:", team)
-
-
 def delete_team():
     with Session(engine) as session:
         statement = select(Team).where(Team.name == "Wakaland")
@@ -113,9 +103,7 @@ def select_deleted_heroes():
 def main():
     create_db_and_tables()
     create_heroes()
-    remove_team_heroes()
     delete_team()
-    select_deleted_heroes()
 
 
 if __name__ == "__main__":
