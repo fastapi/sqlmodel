@@ -1,4 +1,4 @@
-__version__ = "0.0.63"
+__version__ = "0.0.64"
 
 # Re-export from Pydantic
 from pydantic import Discriminator as Discriminator

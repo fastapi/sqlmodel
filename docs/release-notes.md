@@ -2,6 +2,8 @@
 
 ## Latest Changes
 
+## 0.0.64 (2026-12-30)
+
 ### Features
 
 * ✨ Add `strict`, `examples`, `deprecated`, and `field_title_generator` parameters to `Field`. PR [#1725](https://github.com/fastapi/sqlmodel/pull/1725) by [@YuriiMotov](https://github.com/YuriiMotov).
