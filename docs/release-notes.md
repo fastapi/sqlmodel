@@ -2,6 +2,8 @@
 
 ## Latest Changes
 
+## 0.0.69 (2026-12-31)
+
 ### Fixes
 
 * 🐛 Preserve foreign keys in `model_validate()` when relationships are unset. PR [#2202](https://github.com/fastapi/sqlmodel/pull/2202) by [@tiangolo](https://github.com/tiangolo).
