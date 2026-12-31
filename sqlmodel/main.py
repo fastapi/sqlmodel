@@ -784,11 +784,18 @@ class SQLModelMetaclass(ModelMetaclass, DeclarativeMeta):
             # TODO: remove this in the future
             new_cls_model_config["read_with_orm_mode"] = True  # ty: ignore[invalid-typed-dict-key]
 
-        config_registry = get_config("registry")
+        # Only a registry explicitly set on this class (not inherited via
+        # model_config from a base class) makes it an abstract base;
+        # otherwise table subclasses would inherit the registry config
+        # and be marked abstract, losing their table.
+        config_registry = kwargs.get("registry", Undefined)
+        if config_registry is Undefined:
+            own_model_config = class_dict.get("model_config") or {}
+            config_registry = own_model_config.get("registry", Undefined)
         if config_registry is not Undefined:
             config_registry = cast(registry, config_registry)
             # If it was passed by kwargs, ensure it's also set in config
-            new_cls_model_config["registry"] = config_table
+            new_cls_model_config["registry"] = config_registry
             setattr(new_cls, "_sa_registry", config_registry)  # noqa: B010
             setattr(new_cls, "metadata", config_registry.metadata)  # noqa: B010
             setattr(new_cls, "__abstract__", True)  # noqa: B010
