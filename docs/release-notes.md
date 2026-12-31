@@ -4,6 +4,7 @@
 
 ### Internal
 
+* ⬆ Bump urllib3 from 2.6.2 to 2.8.0. PR [#2206](https://github.com/fastapi/sqlmodel/pull/2206) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump mako from 1.4.1 to 1.4.2. PR [#2207](https://github.com/fastapi/sqlmodel/pull/2207) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump pyjwt from 2.10.1 to 2.15.0. PR [#2205](https://github.com/fastapi/sqlmodel/pull/2205) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump certifi from 2025.11.12 to 2026.10.18. PR [#2204](https://github.com/fastapi/sqlmodel/pull/2204) by [@dependabot[bot]](https://github.com/apps/dependabot).
