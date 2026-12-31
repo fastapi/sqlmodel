@@ -4,6 +4,7 @@
 
 ### Internal
 
+* ⬆ Bump requests from 2.32.5 to 2.33.0. PR [#2210](https://github.com/fastapi/sqlmodel/pull/2210) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump pynacl from 1.6.1 to 1.6.2. PR [#2208](https://github.com/fastapi/sqlmodel/pull/2208) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump urllib3 from 2.6.2 to 2.8.0. PR [#2206](https://github.com/fastapi/sqlmodel/pull/2206) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump mako from 1.4.1 to 1.4.2. PR [#2207](https://github.com/fastapi/sqlmodel/pull/2207) by [@dependabot[bot]](https://github.com/apps/dependabot).
