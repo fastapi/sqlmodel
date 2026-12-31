@@ -4,6 +4,7 @@
 
 ### Internal
 
+* ⬆ Bump certifi from 2025.11.12 to 2026.10.18. PR [#2204](https://github.com/fastapi/sqlmodel/pull/2204) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump anyio from 4.12.0 to 4.14.2. PR [#2170](https://github.com/fastapi/sqlmodel/pull/2170) by [@dependabot[bot]](https://github.com/apps/dependabot).
 
 ## 0.0.69 (2026-12-31)
