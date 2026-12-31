@@ -13,7 +13,7 @@ Add them to your project:
 <div class="termy">
 
 ```console
-$ uv add fastapi "uvicorn[standard]"
+$ uv add "fastapi[standard]" "uvicorn[standard]"
 
 ---> 100%
 ```
