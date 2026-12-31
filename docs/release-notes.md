@@ -2,6 +2,8 @@
 
 ## Latest Changes
 
+## 0.0.68 (2026-12-31)
+
 ### Breaking Changes
 
 * 💥 Require Pydantic 2.13.0 or newer and remove `update` from `from_orm()` and `parse_obj()`. PR [#2199](https://github.com/fastapi/sqlmodel/pull/2199) by [@tiangolo](https://github.com/tiangolo).
