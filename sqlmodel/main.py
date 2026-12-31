@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import builtins
 import ipaddress
 import re
 import uuid
@@ -20,7 +19,6 @@ from typing import (
     Literal,
     TypeAlias,
     TypeVar,
-    Union,
     cast,
     dataclass_transform,
     get_origin,
@@ -67,7 +65,6 @@ from sqlalchemy.types import TypeEngine
 from typing_extensions import deprecated
 
 from ._compat import (
-    PYDANTIC_MINOR_VERSION,
     BaseConfig,
     ModelMetaclass,
     Representation,
@@ -96,12 +93,6 @@ if TYPE_CHECKING:
     from pydantic_core import PydanticUndefinedType as UndefinedType
 
 NoArgAnyCallable = Callable[[], Any]
-IncEx: TypeAlias = (
-    set[int]
-    | set[str]
-    | Mapping[int, Union["IncEx", bool]]
-    | Mapping[str, Union["IncEx", bool]]
-)
 SaTypeOrInstance: TypeAlias = TypeEngine[Any] | type[TypeEngine[Any]]
 JsonSchemaExtra: TypeAlias = dict[str, Any] | Callable[[dict[str, Any]], None]
 OnDeleteType = Literal["CASCADE", "SET NULL", "RESTRICT"]
@@ -979,7 +970,7 @@ class SQLModel(BaseModel, metaclass=SQLModelMetaclass, registry=default_registry
     # SQLAlchemy needs to set weakref(s), Pydantic will set the other slots values
     __slots__ = ("__weakref__",)
     __tablename__: ClassVar[str | Callable[..., str]]
-    __sqlmodel_relationships__: ClassVar[builtins.dict[str, RelationshipInfo]]
+    __sqlmodel_relationships__: ClassVar[dict[str, RelationshipInfo]]
     __name__: ClassVar[str]
     metadata: ClassVar[MetaData]
     __allow_unmapped__ = True  # https://docs.sqlalchemy.org/en/20/changelog/migration_20.html#migration-20-step-six
@@ -1085,8 +1076,8 @@ class SQLModel(BaseModel, metaclass=SQLModelMetaclass, registry=default_registry
         *,
         strict: bool | None = None,
         from_attributes: bool | None = None,
-        context: builtins.dict[str, Any] | None = None,
-        update: builtins.dict[str, Any] | None = None,
+        context: dict[str, Any] | None = None,
+        update: dict[str, Any] | None = None,
     ) -> _TSQLModel:
         return sqlmodel_validate(
             cls=cls,
@@ -1097,102 +1088,11 @@ class SQLModel(BaseModel, metaclass=SQLModelMetaclass, registry=default_registry
             update=update,
         )
 
-    def model_dump(
-        self,
-        *,
-        mode: Literal["json", "python"] | str = "python",
-        include: IncEx | None = None,
-        exclude: IncEx | None = None,
-        context: Any | None = None,
-        by_alias: bool | None = None,
-        exclude_unset: bool = False,
-        exclude_defaults: bool = False,
-        exclude_none: bool = False,
-        exclude_computed_fields: bool = False,
-        round_trip: bool = False,
-        warnings: bool | Literal["none", "warn", "error"] = True,
-        fallback: Callable[[Any], Any] | None = None,
-        serialize_as_any: bool = False,
-        polymorphic_serialization: bool | None = None,  # v2.13
-    ) -> builtins.dict[str, Any]:
-        extra_kwargs: dict[str, Any] = {}
-        if PYDANTIC_MINOR_VERSION >= (2, 13):
-            extra_kwargs["polymorphic_serialization"] = polymorphic_serialization
-        return super().model_dump(
-            mode=mode,
-            include=include,
-            exclude=exclude,
-            context=context,
-            by_alias=by_alias,
-            exclude_unset=exclude_unset,
-            exclude_defaults=exclude_defaults,
-            exclude_none=exclude_none,
-            exclude_computed_fields=exclude_computed_fields,
-            round_trip=round_trip,
-            warnings=warnings,
-            fallback=fallback,
-            serialize_as_any=serialize_as_any,
-            **extra_kwargs,
-        )
-
-    @deprecated(
-        """
-        🚨 `obj.dict()` was deprecated in SQLModel 0.0.14, you should
-        instead use `obj.model_dump()`.
-        """
-    )
-    def dict(
-        self,
-        *,
-        include: IncEx | None = None,
-        exclude: IncEx | None = None,
-        by_alias: bool = False,
-        exclude_unset: bool = False,
-        exclude_defaults: bool = False,
-        exclude_none: bool = False,
-    ) -> builtins.dict[str, Any]:
-        return self.model_dump(
-            include=include,
-            exclude=exclude,
-            by_alias=by_alias,
-            exclude_unset=exclude_unset,
-            exclude_defaults=exclude_defaults,
-            exclude_none=exclude_none,
-        )
-
-    @classmethod
-    @deprecated(
-        """
-        🚨 `obj.from_orm(data)` was deprecated in SQLModel 0.0.14, you should
-        instead use `obj.model_validate(data)`.
-        """
-    )
-    def from_orm(
-        cls: type[_TSQLModel],
-        obj: Any,
-        update: builtins.dict[str, Any] | None = None,
-    ) -> _TSQLModel:
-        return cls.model_validate(obj, update=update)
-
-    @classmethod
-    @deprecated(
-        """
-        🚨 `obj.parse_obj(data)` was deprecated in SQLModel 0.0.14, you should
-        instead use `obj.model_validate(data)`.
-        """
-    )
-    def parse_obj(
-        cls: type[_TSQLModel],
-        obj: Any,
-        update: builtins.dict[str, Any] | None = None,
-    ) -> _TSQLModel:
-        return cls.model_validate(obj, update=update)
-
     def sqlmodel_update(
         self: _TSQLModel,
-        obj: builtins.dict[str, Any] | BaseModel,
+        obj: dict[str, Any] | BaseModel,
         *,
-        update: builtins.dict[str, Any] | None = None,
+        update: dict[str, Any] | None = None,
     ) -> _TSQLModel:
         use_update = (update or {}).copy()
         if isinstance(obj, dict):
