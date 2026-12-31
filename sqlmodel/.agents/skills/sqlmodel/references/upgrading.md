@@ -18,6 +18,6 @@ db_hero.sqlmodel_update(hero_update.model_dump(exclude_unset=True))
 
 With a populated, nullable `age`, verify after reload that `{}` preserves it and `{"age": null}` clears it.
 
-## `.from_orm()`
+## `.from_orm()` and `.parse_obj()`
 
-Replace `Hero.from_orm(hero_create)` with `Hero.model_validate(hero_create)` to validate input and create the table instance.
+Replace `Hero.from_orm(data)` and `Hero.parse_obj(data)` with `Hero.model_validate(data)`. Preserve any extra values with `Hero.model_validate(data, update=extra_data)`, even if the old call passed them as a second positional argument.

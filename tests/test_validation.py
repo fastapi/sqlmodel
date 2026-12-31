@@ -36,6 +36,18 @@ def test_validation_pydantic_v2(clear_sqlmodel):
         Hero.model_validate({"name": None, "age": 25})
 
 
+def test_model_validate_drops_subclass_fields() -> None:
+    class User(SQLModel):
+        name: str
+
+    class UserLogin(User):
+        password: str
+
+    user = User.model_validate(UserLogin(name="Alice", password="secret"))
+    assert user.name == "Alice"
+    assert not hasattr(user, "password")
+
+
 def test_model_init_after_failed_table_init() -> None:
     class BrokenModel(SQLModel, table=True):
         id: int = Field(primary_key=True)

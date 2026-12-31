@@ -36,7 +36,7 @@ classifiers = [
 
 dependencies = [
     "SQLAlchemy >=2.0.14,<2.2.0",
-    "pydantic>=2.12.4",
+    "pydantic>=2.13.0",
     "typing-extensions>=4.5.0",
 ]
 

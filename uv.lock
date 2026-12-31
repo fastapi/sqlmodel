@@ -1935,7 +1935,7 @@ tests-postgres = [
 
 [package.metadata]
 requires-dist = [
-    { name = "pydantic", specifier = ">=2.12.4" },
+    { name = "pydantic", specifier = ">=2.13.0" },
     { name = "sqlalchemy", specifier = ">=2.0.14,<2.2.0" },
     { name = "sqlalchemy", extras = ["asyncio"], marker = "extra == 'asyncio'" },
     { name = "typing-extensions", specifier = ">=4.5.0" },

@@ -17,7 +17,6 @@ from typing import (
     get_origin,
 )
 
-from pydantic import VERSION as P_VERSION
 from pydantic import AwareDatetime, BaseModel, NaiveDatetime
 from pydantic import ConfigDict as ConfigDict
 from pydantic._internal._model_construction import ModelMetaclass as ModelMetaclass
@@ -28,8 +27,6 @@ from pydantic_core import PydanticUndefinedType as PydanticUndefinedType
 
 BaseConfig = ConfigDict
 UndefinedType = PydanticUndefinedType
-PYDANTIC_MINOR_VERSION = tuple(int(i) for i in P_VERSION.split(".")[:2])
-
 
 if TYPE_CHECKING:
     from .main import RelationshipInfo, SQLModel
