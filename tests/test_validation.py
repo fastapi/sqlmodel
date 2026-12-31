@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError, model_validator
 from sqlalchemy import Engine, inspect
 from sqlalchemy.orm import validates
-from sqlmodel import Field, Session, SQLModel, insert
+from sqlmodel import Field, Relationship, Session, SQLModel, insert
 from sqlmodel.main import SQLModelConfig
 
 
@@ -46,6 +46,35 @@ def test_model_validate_drops_subclass_fields() -> None:
     user = User.model_validate(UserLogin(name="Alice", password="secret"))
     assert user.name == "Alice"
     assert not hasattr(user, "password")
+
+
+def test_model_validate_preserves_foreign_key(database_engine: Engine) -> None:
+    class Team(SQLModel, table=True):
+        id: int | None = Field(default=None, primary_key=True)
+
+    class Hero(SQLModel, table=True):
+        id: int | None = Field(default=None, primary_key=True)
+        team_id: int | None = Field(default=None, foreign_key="team.id")
+        team: Team | None = Relationship()
+
+    SQLModel.metadata.create_all(database_engine)
+    with Session(database_engine) as session:
+        team = Team()
+        session.add(team)
+        session.flush()
+        team_id = team.id
+        assert team_id is not None
+
+        hero = Hero(team_id=team_id)
+        validated = Hero.model_validate(hero)
+        explicit_none = Hero.model_validate(Hero(team_id=team_id, team=None))
+        cleared = Hero.model_validate(hero, update={"team": None})
+        session.add_all([validated, explicit_none, cleared])
+        session.commit()
+
+        assert validated.team_id == team_id
+        assert explicit_none.team_id is None
+        assert cleared.team_id is None
 
 
 def test_model_init_after_failed_table_init() -> None:

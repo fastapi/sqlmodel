@@ -24,6 +24,7 @@ from pydantic._internal._repr import Representation as Representation
 from pydantic.fields import FieldInfo
 from pydantic_core import PydanticUndefined as Undefined
 from pydantic_core import PydanticUndefinedType as PydanticUndefinedType
+from sqlalchemy import inspect
 
 BaseConfig = ConfigDict
 UndefinedType = PydanticUndefinedType
@@ -327,6 +328,15 @@ def sqlmodel_validate(
     if is_table_model_class(cls):
         for key in new_obj.__sqlmodel_relationships__:
             value = getattr(use_obj, key, Undefined)
+            # SQLAlchemy returns None for an unset relationship. Assigning it
+            # explicitly would clear the foreign key on flush.
+            if (
+                value is None
+                and key not in (update or {})
+                and is_table_model_class(type(obj))
+                and key in inspect(obj).unloaded
+            ):
+                continue
             if value is not Undefined:
                 setattr(new_obj, key, value)
     return new_obj
