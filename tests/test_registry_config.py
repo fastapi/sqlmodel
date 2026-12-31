@@ -1,5 +1,4 @@
 from sqlalchemy.orm import registry as sa_registry
-
 from sqlmodel import Field, SQLModel
 from sqlmodel.main import SQLModelConfig, default_registry
 
