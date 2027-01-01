@@ -4,6 +4,7 @@
 
 ### Internal
 
+* ⬆ Bump pre-commit hooks. PR [#2211](https://github.com/fastapi/sqlmodel/pull/2211) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
 * ⬆ Bump idna from 3.11 to 3.15. PR [#2209](https://github.com/fastapi/sqlmodel/pull/2209) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump requests from 2.32.5 to 2.33.0. PR [#2210](https://github.com/fastapi/sqlmodel/pull/2210) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump pynacl from 1.6.1 to 1.6.2. PR [#2208](https://github.com/fastapi/sqlmodel/pull/2208) by [@dependabot[bot]](https://github.com/apps/dependabot).
