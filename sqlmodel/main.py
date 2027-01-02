@@ -244,21 +244,29 @@ class FieldInfoMetadata:
     sa_column_kwargs: Mapping[str, Any] | UndefinedType = Undefined
 
 
-def _get_sqlmodel_field_metadata(field_info: Any) -> FieldInfoMetadata | None:
-    metadata_items = getattr(field_info, "metadata", None)
-    if metadata_items:
-        for meta in metadata_items:
-            if isinstance(meta, FieldInfoMetadata):
-                return meta
-    return None
+def _get_sqlmodel_field_metadata_value(field_info: Any, attribute: str) -> Any:
+    for meta in reversed(getattr(field_info, "metadata", None) or ()):
+        if isinstance(meta, FieldInfoMetadata):
+            value = getattr(meta, attribute, Undefined)
+            if value is not Undefined:
+                return value
+    return Undefined
 
 
 def _get_sqlmodel_field_value(
     field_info: Any, attribute: str, default: Any = Undefined
 ) -> Any:
-    metadata = _get_sqlmodel_field_metadata(field_info)
-    if metadata is not None and hasattr(metadata, attribute):
-        return getattr(metadata, attribute)
+    # Pydantic prepends assigned `= Field(...)` metadata ahead of `Annotated`
+    # metadata, so check the assigned FieldInfo first to preserve assignment
+    # precedence, then fall back to `Annotated` metadata from outer to inner.
+    original_assignment = getattr(field_info, "_original_assignment", Undefined)
+    if isinstance(original_assignment, PydanticFieldInfo):
+        value = _get_sqlmodel_field_metadata_value(original_assignment, attribute)
+        if value is not Undefined:
+            return value
+    value = _get_sqlmodel_field_metadata_value(field_info, attribute)
+    if value is not Undefined:
+        return value
     return getattr(field_info, attribute, default)
 
 
