@@ -1094,6 +1094,10 @@ class SQLModel(BaseModel, metaclass=SQLModelMetaclass, registry=default_registry
         *,
         update: dict[str, Any] | None = None,
     ) -> _TSQLModel:
+        """
+        Update this model from a dict or another model. Keys that are not fields
+        of this model are ignored, whether they come from `obj` or from `update`.
+        """
         use_update = (update or {}).copy()
         if isinstance(obj, dict):
             for key, value in {**obj, **use_update}.items():
