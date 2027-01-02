@@ -125,6 +125,9 @@ def get_relationship_to(
             use_annotation = use_annotation.__forward_arg__
         else:
             return use_annotation
+    # If Annotated, unwrap the inner type
+    elif origin is Annotated:
+        use_annotation = get_args(annotation)[0]
     # If Union (e.g. Optional), get the real field
     elif _is_union_type(origin):
         use_annotation = get_args(annotation)

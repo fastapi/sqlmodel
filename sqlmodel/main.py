@@ -21,6 +21,7 @@ from typing import (
     TypeVar,
     cast,
     dataclass_transform,
+    get_args,
     get_origin,
     overload,
 )
@@ -807,6 +808,8 @@ class SQLModelMetaclass(ModelMetaclass, DeclarativeMeta):
                     ann = raw_ann.__args__[0]
                 else:
                     ann = raw_ann
+                    while get_origin(ann) is Annotated:
+                        ann = get_args(ann)[0]
                     # Plain forward references, for models not yet defined, are not
                     # handled well by SQLAlchemy without Mapped, so, wrap the
                     # annotations in Mapped here
