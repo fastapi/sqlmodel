@@ -18,3 +18,17 @@ def test_sqlmodel_update():
             "headquarters": "-",  # This field is in Organization, but not in OrganizationUpdate
         },
     )
+
+
+def test_sqlmodel_update_ignores_extra_fields_from_model():
+    class Target(SQLModel):
+        name: str
+
+    class Patch(SQLModel):
+        name: str
+        extra_field: str
+
+    target = Target(name="Alice")
+    target.sqlmodel_update(Patch(name="Bob", extra_field="x"))
+    assert target.name == "Bob"
+    assert not hasattr(target, "extra_field")
